@@ -94,7 +94,7 @@ row, a JSONL record, and a console report.
 If you use InferDES in academic work, cite the repository and the accompanying paper:
 
 ```bibtex
-@software{mechalikh_inferdes,
+@software{inferdes,
   author  = {Sayah Ben Aissa, Nour El Houda and Mechalikh, Charafeddine and Silem, Abdelheq},
   title   = {InferDES: A Hardware-Calibrated Discrete-Event Simulator for LLM Inference Serving},
   year    = {2026},

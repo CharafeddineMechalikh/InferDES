@@ -1427,7 +1427,7 @@ PureEdgeSim engine it builds on. Every source file carries the GPL header.
 If you use it in academic work, cite the repository and the engine:
 
 ```bibtex
-@software{mechalikh_inferdes,
+@software{inferdes,
   author  = {Sayah Ben Aissa, Nour El Houda and Mechalikh, Charafeddine and Silem, Abdelheq},
   title   = {InferDES: A Hardware-Calibrated Discrete-Event Simulator for LLM Inference Serving},
   year    = {2026},
