@@ -1428,11 +1428,14 @@ If you use it in academic work, cite the repository and the engine:
 
 ```bibtex
 @software{mechalikh_inferdes,
-  author  = {Mechalikh, Charafeddine},
-  title   = {InferDES: a discrete-event simulator for generative AI inference serving},
+  author  = {Sayah Ben Aissa, Nour El Houda and Mechalikh, Charafeddine and Silem, Abdelheq},
+  title   = {InferDES: A Hardware-Calibrated Discrete-Event Simulator for LLM Inference Serving},
   year    = {2026},
   version = {1.2.1},
   url     = {https://github.com/CharafeddineMechalikh/InferDES},
   license = {GPL-3.0}
 }
 ```
+
+When citing the accompanying paper, use the same title and author list, and cite the
+PureEdgeSim engine separately if the work depends on the inherited discrete-event substrate.

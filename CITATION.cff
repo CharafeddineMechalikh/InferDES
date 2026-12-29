@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use InferDES in academic work, please cite it as below."
+type: software
+title: "InferDES: A Hardware-Calibrated Discrete-Event Simulator for LLM Inference Serving"
+authors:
+  - family-names: "Sayah Ben Aissa"
+    given-names: "Nour El Houda"
+  - family-names: "Mechalikh"
+    given-names: "Charafeddine"
+  - family-names: "Silem"
+    given-names: "Abdelheq"
+version: "1.2.1"
+year: 2026
+license: "GPL-3.0"
+repository-code: "https://github.com/CharafeddineMechalikh/InferDES"
+url: "https://github.com/CharafeddineMechalikh/InferDES"

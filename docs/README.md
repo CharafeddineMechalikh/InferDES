@@ -89,6 +89,24 @@ can never be mistaken for a measurement. When the run ends, the framework
 aggregates per-request latency, batching, cache use, energy, and service-level attainment into a CSV
 row, a JSONL record, and a console report.
 
+## Citation
+
+If you use InferDES in academic work, cite the repository and the accompanying paper:
+
+```bibtex
+@software{mechalikh_inferdes,
+  author  = {Sayah Ben Aissa, Nour El Houda and Mechalikh, Charafeddine and Silem, Abdelheq},
+  title   = {InferDES: A Hardware-Calibrated Discrete-Event Simulator for LLM Inference Serving},
+  year    = {2026},
+  version = {1.2.1},
+  url     = {https://github.com/CharafeddineMechalikh/InferDES},
+  license = {GPL-3.0}
+}
+```
+
+The BibTeX entry above is also available in the [project README](../README.md#license-and-citation)
+and in the repository's `CITATION.cff` file.
+
 ## Other sources of information
 
 - [Project README](../README.md): features, the tour, provenance and limits, citation.
