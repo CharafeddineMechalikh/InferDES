@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the two device coefficients from the committed llama-bench captures.
 
-The roofline in Docket prices a step as
+The roofline in InferDES prices a step as
 
     seconds = max(flops / achievedFlopsPerSecond, bytes / bandwidthBytesPerSecond)
 

@@ -1,4 +1,4 @@
-Docket development build | experiment "ex11-offload-small-prompts"
+InferDES development build | experiment "ex11-offload-small-prompts"
 ------------------------------------------------------------------------------
 simulated duration   : 240.000 s per repetition
 repetitions          : 3, seed 1

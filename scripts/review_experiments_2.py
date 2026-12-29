@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "review_experiments"
 CP = "target/classes;target/lib/*"
-MAIN = "com.mechalikh.docket.cli.Main"
+MAIN = "com.mechalikh.inferdes.cli.Main"
 
 
 def run(scenario, out_dir, reps=3, seed=1, overrides=None):

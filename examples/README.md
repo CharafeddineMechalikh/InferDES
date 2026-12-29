@@ -8,9 +8,10 @@ what is under test and what the replay measured. Several examples also hold the 
 Java source; the others use the built-in policies or a replica setting through a scenario file,
 because a configuration is a policy too.
 
-The examples exist to be copied. The simulator ships four admission rules, three routing policies
-and four scheduling policies; this directory shows how they are chosen, how they are combined, and
-how to write one that is not shipped. It also shows that routing is not only about latency: example
+The examples exist to be copied. The simulator ships five admission rules, five routing policies,
+four scheduling policies and fidelity budgets; this directory shows how they are chosen, how they
+are combined, and how to write one that is not shipped. It also shows that routing is not only
+about latency: example
 10 places requests across device tiers of different speed, cost and power, example 11 places them
 across an access link whose transfer tax depends on the bearer, and example 12 packs or spreads a
 fleet of identical clones to trade energy against the time a request waits behind a full batch.
@@ -85,7 +86,7 @@ examples/01-sla-earliest-deadline-first/
   run.sh                     replays every scenario of the example
   scenarios/*.properties     one file per policy being compared
   results/<experiment>/      console.txt, summary.csv, slo.csv, config.txt
-  src/main/java/...          the policy, for the nine examples that write one
+  src/main/java/...          the policy, for the examples that define a custom class
 ```
 
 The policy sources under `examples/*/src` are compiled into `target/test-classes` by
@@ -116,7 +117,7 @@ changed result shows up in `git diff`.
 A scenario can also be run directly, with the classpath that `examples/common.sh` builds:
 
 ```bash
-java -cp "target/classes;target/test-classes;target/lib/*" com.mechalikh.docket.cli.Main \
+java -cp "target/classes;target/test-classes;target/lib/*" com.mechalikh.inferdes.cli.Main \
   -o target/experiments examples/05-weighted-load-routing/scenarios/ex05-weighted.properties
 ```
 
@@ -124,9 +125,11 @@ The separator is `;` on Windows and `:` elsewhere, which is why the scripts set 
 
 ## What these examples do not show
 
-- The device, the model and the cost model are synthetic and uncalibrated, exactly as in the rest
-  of the repository. A policy that wins here wins on the accounting this simulator models, and the
-  console prints `overall provenance : synthetic` on every run.
+- The device, the model and the cost model in these examples are synthetic and uncalibrated. Other
+  committed scenarios under `examples/calibration/` exercise the measured paths. A policy that wins
+  here wins on the accounting this simulator models, and the console prints
+  `overall provenance : synthetic` and `roofline-analytical, NOT calibrated`, while every row
+  carries `cost_calibration=uncalibrated` on every run in this collection.
 - Each trace comparison uses one seed and one repetition, because a replayed trace is deterministic;
   examples 10, 11, 12 and 13 drive a random Poisson workload, so they run three seed-fixed repetitions and
   report the spread. Example 14 is the exception among trace replays: it changes the seed to measure

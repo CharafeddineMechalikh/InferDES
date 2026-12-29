@@ -26,7 +26,7 @@ flowchart LR
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/weighted/WeightedLoadRouting.java` implements
+`src/main/java/com/mechalikh/inferdes/examples/weighted/WeightedLoadRouting.java` implements
 `RoutingPolicy`. The score is
 
 ```java
@@ -59,7 +59,7 @@ differ only in routing:
 | Scenario | Setting |
 |---|---|
 | `ex05-least-queued` | `policy.routing=least-queued` |
-| `ex05-weighted` | `policy.routing.class=com.mechalikh.docket.examples.weighted.WeightedLoadRouting` |
+| `ex05-weighted` | `policy.routing.class=com.mechalikh.inferdes.examples.weighted.WeightedLoadRouting` |
 
 ## Measured results
 

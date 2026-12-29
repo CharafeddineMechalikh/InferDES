@@ -14,7 +14,7 @@ for name in ex10-least-queued ex10-least-predicted-work ex10-edge-first ex10-edg
 	dest="$OUT/$name"
 	mkdir -p "$dest"
 	echo "== $name"
-	docket -o "$OUT" "examples/10-edge-first-placement/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
+	inferdes -o "$OUT" "examples/10-edge-first-placement/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
 		echo "FAILED $name, see $dest/console.txt" >&2
 		exit 1
 	}

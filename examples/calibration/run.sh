@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replays the measured calibration scenarios.
+# Replays the laptop CPU and H100 calibration scenarios.
 #
 # Usage: examples/calibration/run.sh [output root]
 #
@@ -13,7 +13,7 @@ for name in laptop-cpu-qwen05b h100-vllm-llama31-8b; do
 	dest="$OUT/$name"
 	mkdir -p "$dest"
 	echo "== $name"
-	docket -o "$OUT" "examples/calibration/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
+	inferdes -o "$OUT" "examples/calibration/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
 		echo "FAILED $name, see $dest/console.txt" >&2
 		exit 1
 	}

@@ -45,8 +45,8 @@ All three are invented hardware on a triangular synthetic workload, three repeti
 is a 7B dense decoder (14 GB of fp16 weights, 128 KB of key-value cache per context token, so a 1,536-token
 prompt reserves 192 MB). The device cost comes from the analytical roofline and is **uncalibrated**: the
 numbers compare the three deployments under one service-time model, and are not a prediction about any
-real card. Every row carries `cost_provenance=synthetic` and the console repeats `overall provenance :
-synthetic`.
+real card. Every row carries `cost_provenance=synthetic` and `cost_calibration=uncalibrated`, and
+the console repeats `overall provenance : synthetic` and `roofline-analytical, NOT calibrated`.
 
 | Deployment | Devices | Fleet | Interconnect | Workload |
 |---|---|---|---|---|
@@ -143,9 +143,9 @@ examples/13-prefill-decode-disaggregation/run.sh
 The script runs the three deployments into `results/`, prints each `mean over` line, and keeps the aggregate
 artifacts (`config.txt`, `console.txt`, `slo.csv`, `summary.csv`) while dropping the per-request tables. The
 mechanism and the state transitions it introduces are covered by
-`src/test/java/com/mechalikh/docket/unit/DisaggregationScenarioTest.java` (the `deployment.*` keys, the refusal
+`src/test/java/com/mechalikh/inferdes/unit/DisaggregationScenarioTest.java` (the `deployment.*` keys, the refusal
 of a half-specified fleet, the role assignment and the per-profile batch ceiling) and
-`src/test/java/com/mechalikh/docket/integration/DisaggregationIntegrationTest.java` (that the first-token penalty
+`src/test/java/com/mechalikh/inferdes/integration/DisaggregationIntegrationTest.java` (that the first-token penalty
 equals the fabric transfer, that doubling the interconnect capacity halves the charge, that a prefill device
 records only prefill steps and a decode device only iterations, the invariant checks, and that a slow fabric leaves
 an in-flight cancellation recorded rather than lost).

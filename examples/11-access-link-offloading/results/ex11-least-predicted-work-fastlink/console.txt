@@ -1,4 +1,4 @@
-Docket development build | experiment "ex11-least-predicted-work-fastlink"
+InferDES development build | experiment "ex11-least-predicted-work-fastlink"
 ------------------------------------------------------------------------------
 simulated duration   : 240.000 s per repetition
 repetitions          : 3, seed 1

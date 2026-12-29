@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kaggle TPU benchmark for Docket's analytical cost model.
+"""Kaggle TPU benchmark for InferDES's analytical cost model.
 
 Runs on a Kaggle TPU VM (v3-8 / v4-8) with torch_xla:
 
@@ -22,8 +22,8 @@ power or energy numbers are fabricated; the JSON says power is unavailable. The 
 Outputs (./kaggle_out/):
     tpu_batch_context_grid.json   all samples, fitted coefficients, residual statistics
     tpu_e2e_replay.json           summary and per-request records
-    tpu_e2e_requests.csv          per-request timestamps in a Docket-shaped CSV
-    tpu_matched_scenario.properties  Docket scenario with the same workload and fitted device
+    tpu_e2e_requests.csv          per-request timestamps in a InferDES-shaped CSV
+    tpu_matched_scenario.properties  InferDES scenario with the same workload and fitted device
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def sync():
 
 
 # ---------------------------------------------------------------------------------------------
-# Docket's arithmetic (same as RooflineAnalyticalCostModel and fit.py)
+# InferDES's arithmetic (same as RooflineAnalyticalCostModel and fit.py)
 # ---------------------------------------------------------------------------------------------
 def prefill_flops(parameters, layers, query_dim, batch, tokens, cached=0):
     return (2.0 * parameters * batch * tokens

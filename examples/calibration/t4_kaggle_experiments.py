@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kaggle T4 MULTI-MODEL benchmark for Docket's analytical cost model.
+"""Kaggle T4 MULTI-MODEL benchmark for InferDES's analytical cost model.
 
 Runs four dense decoder-only models below 8B parameters on a T4:
     Qwen2.5-0.5B-Instruct, Qwen2.5-1.5B-Instruct, Qwen2.5-3B-Instruct,
@@ -9,7 +9,7 @@ Run in a Kaggle GPU notebook:
     !pip -q install "transformers>=4.45"
     !python t4_kaggle_experiments.py
 
-To run a subset, set os.environ["DOCKET_MODELS"] = "qwen05b,phi3mini" before main().
+To run a subset, set os.environ["INFERDES_MODELS"] = "qwen05b,phi3mini" before main().
 
 1. BATCH/CONTEXT GRID. For batch sizes 1,2,4,8; prompt lengths 256,512,1024; and decode
    contexts 64,512,2048, measure prefill and single-token decode step times with CUDA events
@@ -19,7 +19,7 @@ To run a subset, set os.environ["DOCKET_MODELS"] = "qwen05b,phi3mini" before mai
 2. MATCHED END-TO-END REPLAY. A real HuggingFace Transformers static-batch serving loop on a
    fixed workload (512-token prompts, 64-token answers, Poisson arrivals at 60/min, batch
    ceiling 8, 30 s horizon). Records per-request arrival, first-token and completion instants,
-   TTFT, TPOT, E2E, throughput, completion ratio and batch-size evolution in a Docket-shaped
+   TTFT, TPOT, E2E, throughput, completion ratio and batch-size evolution in a InferDES-shaped
    requests.csv, so the simulator can be replayed on the identical workload and compared.
 
 In a Kaggle GPU notebook (T4), run in one cell:
@@ -50,7 +50,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as HF_VERSION
 
 # Four dense decoder-only models below 8B parameters, all of which fit a 14.6 GiB T4 in fp16.
-# Select a subset in the notebook with: os.environ["DOCKET_MODELS"] = "qwen05b,phi3mini"
+# Select a subset in the notebook with: os.environ["INFERDES_MODELS"] = "qwen05b,phi3mini"
 MODELS = (
     ("Qwen/Qwen2.5-0.5B-Instruct", "qwen05b"),
     ("Qwen/Qwen2.5-1.5B-Instruct", "qwen15b"),
@@ -59,15 +59,15 @@ MODELS = (
 )
 SELECTED = tuple(
     (model_id, short) for model_id, short in MODELS
-    if not os.environ.get("DOCKET_MODELS") or short in os.environ["DOCKET_MODELS"].split(",")
+    if not os.environ.get("INFERDES_MODELS") or short in os.environ["INFERDES_MODELS"].split(",")
 )
 DTYPE = torch.float16
 DTYPE_NAME = "fp16"
 # Full grid by default. If a large model still runs close to the 14.6 GiB T4 limit, narrow it
-# from the notebook, e.g. os.environ["DOCKET_BATCHES"] = "1,2,4".
-BATCHES = tuple(int(x) for x in os.environ.get("DOCKET_BATCHES", "1,2,4,8").split(","))
-PROMPTS = tuple(int(x) for x in os.environ.get("DOCKET_PROMPTS", "256,512,1024").split(","))
-CONTEXTS = tuple(int(x) for x in os.environ.get("DOCKET_CONTEXTS", "64,512,2048").split(","))
+# from the notebook, e.g. os.environ["INFERDES_BATCHES"] = "1,2,4".
+BATCHES = tuple(int(x) for x in os.environ.get("INFERDES_BATCHES", "1,2,4,8").split(","))
+PROMPTS = tuple(int(x) for x in os.environ.get("INFERDES_PROMPTS", "256,512,1024").split(","))
+CONTEXTS = tuple(int(x) for x in os.environ.get("INFERDES_CONTEXTS", "64,512,2048").split(","))
 REPEATS = 10
 WARMUP = 2
 DECODE_STEPS = 16
@@ -148,7 +148,7 @@ class PowerSampler:
 
 
 # ---------------------------------------------------------------------------------------------
-# Docket's analytical model, copied from RooflineAnalyticalCostModel and fit.py.
+# InferDES's analytical model, copied from RooflineAnalyticalCostModel and fit.py.
 # ---------------------------------------------------------------------------------------------
 def prefill_flops(parameters, layers, query_dim, batch, tokens, cached=0):
     return (2.0 * parameters * batch * tokens
@@ -348,7 +348,7 @@ def e2e_replay(model, tokenizer, vocab, device):
         prefill_seconds = elapsed_ms(start, end) / 1000.0
         clock += prefill_seconds
 
-        # Docket's convention: the prefill's last position produces the first token's logit, so the
+        # InferDES's convention: the prefill's last position produces the first token's logit, so the
         # first token time is prefill completion and only N-1 decode steps are charged.
         state = [{"id": next_id + i, "arrival": arrival, "prefill_done": clock,
                   "first_token": clock, "last_token": clock, "tokens": 1}

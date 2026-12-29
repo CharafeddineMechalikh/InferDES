@@ -20,7 +20,7 @@ RAW = ROOT / "results" / "review_experiments" / "raw"
 OUT = ROOT / "results" / "review_experiments"
 
 LOADED = "scenarios/loaded-7b-memory-pressure.properties"
-MAIN = "com.mechalikh.docket.cli.Main"
+MAIN = "com.mechalikh.inferdes.cli.Main"
 CP = "target/classes;target/lib/*"
 
 

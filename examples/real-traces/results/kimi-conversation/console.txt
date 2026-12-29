@@ -1,4 +1,4 @@
-Docket 1.0.1 | experiment "kimi-conversation"
+InferDES 1.0.1 | experiment "kimi-conversation"
 ------------------------------------------------------------------------------
 simulated duration   : 900.000 s per repetition
 repetitions          : 1, seed 1

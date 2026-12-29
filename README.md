@@ -1,4 +1,4 @@
-# Docket
+# InferDES
 
 A discrete-event simulator for generative-AI (LLM) inference serving. You describe a model, a
 device and a stream of requests in a properties file; the simulator replays that stream tick by
@@ -62,17 +62,22 @@ reproduce.
 
 ## Scope and status
 
-This is Stage 1 of the project. It covers one deterministic deployment of one model and stops
-there.
+InferDES covers configurable LLM inference serving on one device, a homogeneous replica pool or a
+heterogeneous fleet, including the serving mechanisms, edge/cloud device tiers, agentic workloads
+and evaluation views listed below.
 
 Supported today:
 
-- one or more device profiles in one deployment, from a phone-class accelerator to a datacenter
-  card, each with roofline-limited prefill and decode;
+- one or more device profiles in one deployment, from a phone-class accelerator through edge, fog
+  and cloud tiers to a datacenter card, each with roofline-limited prefill and decode;
 - several replicas, cloned from one device template (`replicas.count`) or drawn one per machine from
   a fleet (`replicas`), with routing across them and per-machine serving limits;
+- tensor and pipeline parallelism estimates through `model.tensorParallelSize` and
+  `model.pipelineStages`, which shard weights, KV cache, flops and device memory and charge the
+  ring all-reduce or stage activation hand-off at the interconnect bandwidth;
 - one access link per bearer, a first-in first-out store-and-forward queue in each direction,
-  charged on the prompt and on the response;
+  charged on the prompt and on the response, and optional pair-wise `topology.*` links for the
+  prefill-to-decode hand-off between serving devices;
 - continuous batching with a sequence ceiling and a per-step token ceiling;
 - chunked prefill, so a long prompt can be interleaved with running decodes;
 - a paged KV cache with whole-block round-up, admission guards and cache accounting;
@@ -80,38 +85,52 @@ Supported today:
 - prefill/decode disaggregation onto separate, possibly heterogeneous, device pools, with the
   key-value hand-off charged onto a store-and-forward fabric between the pools, or made instant when
   the scenario names none; colocated serving remains the default;
+- reasoning-token generation and agentic tool-call loops, including `WAITING_TOOL` state, tool
+  result context growth, per-call result sizes and waits in traces, and a simulated tool service;
+- drain-at-horizon execution (`experiment.drainAtHorizon`) that keeps running admitted work after
+  arrivals stop, with a bounded drain window;
 - speculative decoding, off by default, which verifies several draft tokens per step at an expected
   acceptance rate and prices the verification against the number of candidates, not the tokens kept;
 - prompt-prefix reuse across requests, off by default, keyed on model, prompt length and session,
   which spares the recompute of a prompt another request already cached;
 - quantized-kernel arithmetic beyond the scalar byte width, off by default, which separates the
   storage precision from the compute precision and charges dequantization flops and expansion bytes;
+- five built-in admission rules plus chaining, five routing policies including
+  `portfolio-risk`, four scheduling policies, and fidelity budgeting;
 - per-request metrics: TTFT, TPOT, mean and max inter-token latency, end-to-end, queueing,
-  prefill, decode, uplink and downlink time;
+  prefill, decode, uplink and downlink time, reasoning and tool-loop counters;
 - energy from a constant-power model (idle, and active or prefill and decode), integrated over
   simulated time;
-- per-service-class SLO attainment and goodput;
+- per-service-class SLO attainment and goodput, plus fidelity-, token- and model-quality-weighted
+  evaluation views;
 - five arrival patterns, sixteen length distributions and CSV trace replay, with four public serving
   traces replayed under [examples/real-traces](examples/real-traces/README.md);
+- three execution cost models: analytical roofline, calibrated roofline and measured step-profile
+  interpolation;
 - a strict properties loader, a CLI, and reproducible CSV, JSONL and console artifacts.
 
 Speculative decoding, prompt-prefix reuse and quantized-kernel arithmetic are opt-in. A scenario that
 turns none of them on reproduces the plain serving loop token for token: the mechanisms add no cost,
 no reuse and no extra emission until their keys are set.
 
-Not in this stage:
+Not modelled yet:
 
-- a device shared by two replicas, or a general network between the serving machines: the access
-  link models the hop from the client to the site that answers, and the disaggregation fabric carries
-  only the one prefill-to-decode key-value hand-off, not traffic between arbitrary machines;
+- a device shared by two replicas, or a general traffic network between arbitrary serving machines:
+  the access link models the hop from the client to the site that answers, the disaggregation
+  fabric carries the prefill-to-decode key-value hand-off, and `topology.*` can select a bearer per
+  source and destination pair for that hand-off only;
 - multi-hop routes, mobile movement, or radio effects such as interference and retransmission;
-- multi-GPU or multi-node parallelism of one model, tensor or pipeline parallelism;
+- a concurrent pipeline-execution scheduler with stage timelines and bubbles: tensor and pipeline
+  parallelism are priced analytically per request, and pipeline stages execute sequentially for one
+  request rather than as an independent multi-stage engine;
 - disaggregation across physical nodes: the two pools share one simulated site, so the hand-off is a
   modelled queue on an invented fabric, not a measured inter-node hop;
-- calibration of the roofline or power model beyond the single-model scenarios in
-  [examples/calibration](examples/calibration/README.md), and calibration of a bearer against a
-  measurement campaign. The three opt-in mechanisms above are analytical, so their figures are
-  estimates unless a scenario supplies a measured calibration source.
+- calibration beyond the committed captures in
+  [examples/calibration](examples/calibration/README.md): one laptop CPU, one Tesla T4, board power
+  on A100-80GB, H100 SXM and H200 SXM, one single-request H100 scenario, and measured step-profile
+  interpolation where a matching CSV is supplied. A bearer is not calibrated against a measurement
+  campaign, and the opt-in mechanisms above are analytical unless a scenario supplies a measured
+  calibration source.
 
 ## Requirements and build
 
@@ -121,22 +140,22 @@ Not in this stage:
 - No GPU. The PureEdgeSim engine is resolved as a normal Maven dependency.
 
 ```bash
-git clone https://github.com/CharafeddineMechalikh/Docket.git
-cd Docket
+git clone https://github.com/CharafeddineMechalikh/InferDES.git
+cd InferDES
 mvn clean package
 ```
 
-This produces `target/docket-1.1.0.jar` and fills `target/lib/` with the runtime
+This produces `target/inferdes-1.2.1.jar` and fills `target/lib/` with the runtime
 dependencies, so the jar is runnable on its own:
 
 ```bash
-java -jar target/docket-1.1.0.jar scenarios/single-gpu-poisson.properties
+java -jar target/inferdes-1.2.1.jar scenarios/single-gpu-poisson.properties
 ```
 
 Running from loose classes works too:
 
 ```bash
-java -cp "target/classes:target/lib/*" com.mechalikh.docket.cli.Main \
+java -cp "target/classes:target/lib/*" com.mechalikh.inferdes.cli.Main \
     scenarios/single-gpu-poisson.properties
 ```
 
@@ -144,14 +163,14 @@ java -cp "target/classes:target/lib/*" com.mechalikh.docket.cli.Main \
 
 ```bash
 mvn -q package
-java -jar target/docket-1.1.0.jar -r 3 scenarios/loaded-7b-memory-pressure.properties
+java -jar target/inferdes-1.2.1.jar -r 3 scenarios/loaded-7b-memory-pressure.properties
 ```
 
 The console report starts with what ran and how far it can be trusted, then the per-repetition
 table:
 
 ```text
-Docket 1.1.0 | experiment "loaded-7b-memory-pressure"
+InferDES 1.2.1 | experiment "loaded-7b-memory-pressure"
 ------------------------------------------------------------------------------
 simulated duration   : 30.000 s per repetition
 repetitions          : 3, seed 1
@@ -358,8 +377,9 @@ slow step is attributed rather than guessed at. A step above the calibrated supp
 (more than `cost.supportedMaxBatchSize` sequences or `cost.supportedMaxStepTokens` tokens) is still
 priced, but a warning says the answer is an extrapolation.
 
-The model is analytical and uncalibrated: `device.achievedTFLOPS.*` is what you declare, not what
-any card does.
+With `cost.model=roofline-analytical`, `device.achievedTFLOPS.*` is what you declare, not what any
+card does. The calibrated roofline and `profile-calibrated` options replace device coefficients or
+step durations with fitted or measured values, and keep their warnings, calibration status and provenance visible.
 
 ### Memory and the KV cache
 
@@ -396,7 +416,7 @@ refuse a request whose predicted context does not fit, which is how the loaded s
 
 ### Opt-in serving mechanisms
 
-Three mechanisms beyond the plain loop are opt-in. With every key at its default a run reproduces
+Four mechanisms beyond the plain loop are opt-in. With every key at its default a run reproduces
 the plain continuous-batching serving token for token; each one starts costing, reusing or emitting
 only when its key is set.
 
@@ -468,7 +488,10 @@ changes one knob at a time.
 | `experiment.seed` | `1` | Seed of the first repetition; each repetition derives its own |
 | `experiment.repetitions` | `1` | Repetitions per run, at least one |
 | `experiment.outputDir` | `output` | Artifact root, resolved against the working directory; `-o` overrides it |
+| `experiment.drainAtHorizon` | `false` | Keep serving admitted work after the configured duration instead of closing it at the horizon |
+| `experiment.drainMaxSeconds` | `300` | Upper bound on the extra simulated time allowed for draining |
 | `metrics.samplingIntervalSeconds` | `1` | Seconds between resource samples; `0` disables the time series |
+| `metrics.dumpLedger` | `false` | Also write each repetition's per-request demand series as `ledger_repN.csv` |
 
 Relative trace paths are resolved against the scenario file, while the output directory is
 resolved against the working directory: an input belongs to the scenario, an output belongs to the
@@ -519,7 +542,7 @@ invocation.
 | `device.achievedTFLOPS.<precision>` | required at least one | Achieved throughput per precision, for example `device.achievedTFLOPS.fp16=312` |
 | `device.peakTFLOPS.<precision>` | none | Published peak, informational only |
 | `device.idlePowerWatts` | `0` | Power when no sequence runs |
-| `device.activePowerWatts` | `0` | Power while at least one sequence runs |
+| `device.activePowerWatts` | `0` | Power while at least one sequence runs, unless the phase powers are set; never below the idle power |
 | `device.prefillPowerWatts` | `device.activePowerWatts` | Power during a prefill step; declare both phases or neither |
 | `device.decodePowerWatts` | `device.activePowerWatts` | Power during a decode iteration; declare both phases or neither |
 | `device.kernelLaunchOverheadMs` | `0` | Fixed per-step launch cost |
@@ -556,6 +579,7 @@ device.server.achievedTFLOPS.fp16=100
 | `replica.maxPrefillChunkTokens` | `2048` | Tokens one prefill step may read; `0` reads the whole prompt |
 | `replica.allowPreemption` | `true` | Whether a full cache may suspend a running sequence |
 | `replica.victimOrder` | `newest-first` | `newest-first`, `lowest-priority` or `longest-context` |
+| `replica.executionPolicy` | `prefill-first` | Step ordering for a colocated replica: `prefill-first`, `decode-first` or `interleaved` |
 | `replica.abortOnDeadlineMiss` | `false` | Terminate instead of running past the end-to-end deadline |
 | `replica.tokensPerBlock` | `16` | Tokens per cache block, the allocation granularity |
 | `replica.runtimeOverheadGiB` | `0` | Bytes the runtime keeps beyond the unusable fraction |
@@ -565,7 +589,7 @@ device.server.achievedTFLOPS.fp16=100
 | `replica.acceptanceRate` | `0.7` | Per-candidate acceptance probability, in `[0, 1)`, sets the tokens kept per step |
 | `replica.prefixCache` | `false` | Reuse a prompt another request already cached, keyed on model, length and session |
 | `replica.toolWaitCachePolicy` | `retain` | `retain` holds KV blocks during a tool wait; `release` frees them and forces a re-prefill after the result (controlled ablation) |
-| `replica.<profile>.<key>` | the `replica.*` value | Per-machine limit in a fleet, for any key above except the first two |
+| `replica.<profile>.<key>` | the `replica.*` value | Per-machine limit in a fleet, for any serving key above except `replicas` and `replicas.count` |
 
 Two replicas never share a device instance: each would count the whole memory as its own. Use
 `replicas.count` for identical devices, not to model two processes on one card.
@@ -648,6 +672,14 @@ modelled queue on an invented fabric, not a measured inter-node hop. See
 [examples/13-prefill-decode-disaggregation](examples/13-prefill-decode-disaggregation/README.md)
 for a measured comparison against colocated serving.
 
+### `topology.*`
+
+The prefill-to-decode hand-off normally crosses the single `deployment.fabric` bearer. A scenario
+can instead name the bearer for specific serving-device pairs, for example
+`topology.links=server->cloud,cloud->server` with
+`topology.server.cloud.link=wan` and `topology.cloud.server.link=wan`. A pair not declared falls
+back to `deployment.fabric`. This models the hand-off only, not general traffic between replicas.
+
 ### `workload.*`
 
 | Key | Default | Meaning |
@@ -665,6 +697,23 @@ for a measured comparison against colocated serving.
 | `workload.outputToInputRatio` | `0` | Alternative to an output distribution: output = ratio x prompt |
 | `workload.outputJitterTokens` | `0` | Uniform jitter added to each output length |
 | `workload.maxOutputTokens` | `4096` | Hard cap on generated tokens |
+| `workload.reasoningTokens` | `0` | Fixed hidden reasoning tokens generated in addition to the visible answer |
+| `workload.reasoningDistribution.name` | none | Optional distribution for reasoning length, overriding the fixed value per request |
+| `workload.reasoningDistribution.<attribute>` | none | Attributes of that distribution, including `min` and `max` |
+| `workload.agentic.probability` | `0` | Probability that a generated request performs tool calls |
+| `workload.agentic.toolCalls` | `0` | Tool calls per agentic request |
+| `workload.agentic.toolCallsDistribution.name` | none | Optional distribution for tool-call count |
+| `workload.agentic.toolCallsDistribution.<attribute>` | none | Attributes of that distribution |
+| `workload.agentic.toolResultTokens` | `128` | Context tokens appended per tool result |
+| `workload.agentic.toolResultTokensDistribution.name` | none | Optional distribution for result size per call |
+| `workload.agentic.toolResultTokensDistribution.<attribute>` | none | Attributes of that distribution |
+| `workload.agentic.toolLatencySeconds` | `0.5` | Simulated external tool wait per call |
+| `workload.contextEstimate` | `oracle` | Placement context estimate: `oracle`, `forecast` or `conservative` |
+| `workload.contextEstimate.expectedToolCalls` | `0` | Workload-level forecast, not the arriving request's realized count |
+| `workload.contextEstimate.expectedToolResultTokens` | `0` | Forecast result tokens per call |
+| `workload.contextEstimate.expectedReasoningTokens` | `0` | Forecast reasoning tokens |
+| `workload.contextEstimate.headroomTokens` | `0` | Headroom kept beyond the forecast |
+| `workload.contextEstimate.conservativeTokens` | `0` | Fixed reserve used by the `conservative` mode |
 | `workload.prediction` | `oracle` | `oracle`, `biased-factor`, `constant` or `trace-observed` |
 | `workload.predictionFactor` | `1` | Multiplier applied to the drawn length under `biased-factor` |
 | `workload.predictionConstant` | `128` | Constant prediction under `constant` |
@@ -782,8 +831,22 @@ scenario per trace and a reconciliation script that compares the run with the re
 | `policy.contextBudget.expectedReasoningTokens` | `0` | Reasoning tokens expected at admission |
 | `policy.contextBudget.headroomTokens` | `0` | Tokens kept free beyond the forecast |
 | `policy.predictedDeadline.tolerance` | `1` | Fraction by which the predicted wait may exceed the slack |
-| `policy.routing` | `least-queued` | `round-robin`, `least-queued`, `least-predicted-work` or `static-order` (first feasible replica in declared order) |
+| `policy.routing` | `least-queued` | `round-robin`, `least-queued`, `least-predicted-work`, `static-order` or `portfolio-risk` |
 | `policy.routing.class` | unset | Fully qualified class of a custom routing policy; wins over `policy.routing` |
+| `policy.portfolio.lambda` | `1.0` | Weight on portfolio risk in the `portfolio-risk` score |
+| `policy.portfolio.gamma` | `0.5` | Weight on projected KV pressure |
+| `policy.portfolio.mode` | `welford` | Risk estimator mode for `portfolio-risk` |
+| `policy.portfolio.window` | `10` | Window size used by the policy's history statistics |
+| `policy.portfolio.alpha` | `0.1` | Decay factor exposed for the policy's online statistics |
+| `policy.portfolio.minSamples` | `3` | Resident samples before risk scoring replaces the cold-start fallback |
+| `policy.portfolio.horizon` | `30` | Demand horizon in seconds |
+| `policy.portfolio.netNormalizer` | `5` | Scale separating per-request demand from aggregate demand |
+| `policy.portfolio.riskScale` | `1` | Multiplier on the risk term |
+| `policy.portfolio.prediction` | `oracle` | Incoming agentic profile prediction: `oracle`, `history` or `none` |
+| `policy.portfolio.minResidents` | `0` | Minimum resident requests before risk is counted |
+| `policy.portfolio.feasibility` | `oracle` | Candidate feasibility filter: `oracle` or `predicted` |
+| `policy.portfolio.predError` | `0` | Prediction-error allowance for the predicted feasibility filter |
+| `policy.portfolio.weights` | `1,1,1` | Weights on the compute, KV and network demand components |
 | `policy.scheduling` | `fcfs` | `fcfs`, `priority`, `shortest-expected-first` or `shortest-oracle-first` |
 | `policy.scheduling.class` | unset | Fully qualified class of a custom scheduling policy; wins over `policy.scheduling` |
 | `policy.fidelity` | `none` | `none`, `full` or `deadline-ladder`; grants a reasoning-token budget before admission |
@@ -804,16 +867,20 @@ without a policy is refused rather than silently ignored.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `cost.model` | `roofline-analytical` | `roofline-analytical` or `roofline-calibrated` |
+| `cost.model` | `roofline-analytical` | `roofline-analytical`, `roofline-calibrated` or `profile-calibrated` |
 | `cost.calibration.source` | required for `roofline-calibrated` | The benchmark and hardware the coefficients were fitted to |
+| `cost.profile.source` | required for `profile-calibrated` | Path to the measured profile CSV indexed by model, phase, batch and size |
+| `cost.profile.batchOneOnly` | `false` | Use only batch-one profile rows, making larger batches held-out |
 | `cost.supportedMaxBatchSize` | largest replica batch | Batch size above which a step is flagged as extrapolated |
 | `cost.supportedMaxStepTokens` | `16384` | Step tokens above which a step is flagged as extrapolated |
 | `cost.kvReadFraction` | `1.0` | Fraction of the cached context charged as a read per decode step, in [0.25, 1]; a sensitivity knob, not a measurement |
 
-Both models use the same arithmetic. The analytical one takes the device figures on trust; the
-calibrated one assumes they were fitted to a benchmark that `cost.calibration.source` names, and
-refuses to load without it. Measured profiles priced by the calibrated model report
-`overall provenance : measured`; the same profiles priced analytically report `synthetic`.
+All three models retain comparable flop and byte counts. The analytical model takes the device
+figures on trust. The calibrated roofline assumes they were fitted to a benchmark named by
+`cost.calibration.source` and refuses to load without it. The profile model interpolates measured
+step durations from the CSV named by `cost.profile.source`, marks extrapolation outside the measured
+domain, and can restrict itself to batch-one rows. Measured profiles priced by the calibrated model
+report `overall provenance : measured`; the same profiles priced analytically report `synthetic`.
 
 ## Policies
 
@@ -835,7 +902,7 @@ because running sequences keep decoding while the request waits.
 
 ### Routing
 
-Routing chooses a replica when more than one can serve the request. All three break ties by the
+Routing chooses a replica when more than one can serve the request. All five break ties by the
 lowest replica index, so the choice is deterministic.
 
 | Policy | Rule |
@@ -843,6 +910,11 @@ lowest replica index, so the choice is deterministic.
 | `round-robin` | Rotates through the replicas in order |
 | `least-queued` | Chooses the replica with the fewest waiting requests |
 | `least-predicted-work` | Chooses the replica whose queued work, in expected step-seconds, is smallest |
+| `static-order` | Chooses the first feasible replica in the declared tier order |
+| `portfolio-risk` | Scores each feasible replica from resident-request demand covariance, projected KV pressure and the calibrated demand ledger, with deterministic cold-start fallback |
+
+Choosing `portfolio-risk` also writes `placement_decisions.csv` in the experiment directory, with
+the candidate set, feature vector, risk terms and chosen replica for each decision.
 
 ### Scheduling
 
@@ -869,7 +941,7 @@ placement-by-fidelity factorial that checks the paper's placement claim under th
 ## Command line
 
 ```text
-usage: docket [options] <scenario.properties>
+usage: inferdes [options] <scenario.properties>
 
   -c, --scenario FILE     the scenario to run
   -o, --output DIR        override experiment.outputDir
@@ -885,15 +957,15 @@ Examples:
 
 ```bash
 # three repetitions, artifacts under results/loaded
-java -jar target/docket-1.1.0.jar \
+java -jar target/inferdes-1.2.1.jar \
     -r 3 -o results scenarios/loaded-7b-memory-pressure.properties
 
 # change one knob without editing the file
-java -jar target/docket-1.1.0.jar \
+java -jar target/inferdes-1.2.1.jar \
     -D replica.maxBatchSize=8 scenarios/loaded-7b-memory-pressure.properties
 
 # quiet run for scripts
-java -jar target/docket-1.1.0.jar -q scenarios/single-gpu-poisson.properties
+java -jar target/inferdes-1.2.1.jar -q scenarios/single-gpu-poisson.properties
 ```
 
 Exit codes:
@@ -915,13 +987,17 @@ Every run writes under `<experiment.outputDir>/<experiment.name>/`:
 
 ```text
 summary.csv           one row per repetition: aggregates and per-metric summaries
+replicas.csv          one row per replica per repetition with its counters and energy
 slo.csv               attainment per service class and objective, one row per combination
-config.txt            the resolved scenario, the provenance of the weakest input, and caveats
-rep01/requests.csv    one row per request, 55 columns
+config.txt            the resolved scenario, the provenance of the weakest input, the cost model calibration state, and caveats
+rep01/requests.csv    one row per request, 61 columns
 rep01/requests.jsonl  the same rows as JSON lines
 rep01/samples.csv     periodic resource samples, one row per replica and instant
 rep02/...
 ```
+
+When `metrics.dumpLedger=true`, each repetition also writes `ledger_repN.csv`. A run with
+`policy.routing=portfolio-risk` writes `placement_decisions.csv` beside `config.txt`.
 
 ### `summary.csv`
 
@@ -941,11 +1017,11 @@ histogram (`outcomes`, as `reason:count` pairs).
 
 ### `requests.csv`
 
-One row per terminal request, 55 columns:
+One row per terminal request, 61 columns:
 
 | Group | Columns |
 |---|---|
-| Provenance | `experiment`, `seed`, `repetition`, `cost_model`, `cost_provenance`, `cost_calibrated`, `model_provenance`, `device_provenance` |
+| Provenance | `experiment`, `seed`, `repetition`, `cost_model`, `cost_provenance`, `cost_calibrated`, `output_evidence`, `model_provenance`, `device_provenance` |
 | Identity | `request_id`, `model_id`, `replica_id`, `tenant_id`, `service_class`, `priority`, `session_id` |
 | Timeline | `arrival_time_s`, `admitted_time_s`, `queue_entry_time_s`, `prefill_start_time_s`, `first_token_time_s`, `last_token_time_s`, `terminal_time_s`, `delivery_time_s` |
 | Outcome | `final_state`, `outcome_reason` |
@@ -953,10 +1029,12 @@ One row per terminal request, 55 columns:
 | Latency | `ttft_s`, `tpot_s`, `mean_itl_s`, `max_itl_s`, `e2e_s`, `queueing_s`, `prefill_s`, `decode_s` |
 | Access link | `uplink_s`, `downlink_s` |
 | Energy | `energy_j`, `energy_wh` |
-| Preemption | `preemptions`, `recomputed_tokens` |
+| Preemption | `preemptions` |
 | Targets | `ttft_target_s`, `e2e_target_s`, `tpot_target_s`, `cancellation_time_s` |
 | SLO flags | `ttft_met`, `e2e_met`, `tpot_met`, `all_slo_met` |
-| Accounting | `decode_iterations_expected` |
+| Fidelity and accounting | `decode_iterations_expected`, `fidelity_level`, `output_token_budget` |
+| Reasoning | `reasoning_tokens_requested`, `reasoning_tokens_generated`, `answer_tokens_generated` |
+| Agentic tools | `tool_calls_total`, `tool_calls_done`, `tool_result_tokens`, `tool_context_tokens`, `tool_wait_s`, `agentic` |
 
 Durations are measured from arrival, except `prefill_s` and `decode_s`, which measure the work
 itself. A request that never reached a phase carries an empty cell or `NaN` there, rather than a
@@ -972,7 +1050,7 @@ TTFT, and `e2e_s` stops at the token the device produced last.
 One row per replica per sampling instant:
 
 ```text
-time_s,replica_id,running_sequences,waiting_requests,used_blocks,total_blocks,reserved_tokens,cache_occupancy,energy_j,executing
+time_s,replica_id,running_sequences,waiting_requests,used_blocks,total_blocks,reserved_tokens,useful_tokens,cache_occupancy,energy_j,executing
 ```
 
 `executing` is `true` when at least one sequence decoded during the interval. This series is what
@@ -991,9 +1069,10 @@ class that stated the objective, so a class without targets is reported with
 ### `config.txt`
 
 The resolved scenario (model, device, deployment, cost model, workload, policies) followed by the
-provenance of the weakest input, the calibration state of the cost model, any warning the run
-produced, the trace description when the workload replays a file, and the pooled summary of each
-metric. An artifact therefore carries the inputs that made it, not only the numbers it produced.
+provenance of the weakest input, the calibration state and source of the cost model, any warning
+the run produced, the trace description when the workload replays a file, whether drain-at-horizon
+was enabled, and the pooled summary of each metric. An artifact therefore carries the inputs that
+made it, not only the numbers it produced.
 
 ## Metrics defined
 
@@ -1032,8 +1111,11 @@ flowchart LR
 | `literature` | Taken from a published specification or paper |
 | `measured` | Produced by a measurement on a real machine or a named device |
 
-Except for the laptop-CPU and T4 calibrations, the cost model is `roofline-analytical` and uncalibrated.
-Two consequences follow, and they are stated in every artifact:
+The default `roofline-analytical` model is uncalibrated. The calibration examples supply fitted
+coefficients for one laptop CPU, one Tesla T4 and board-level prefill/decode power on A100-80GB,
+H100 SXM and H200 SXM, plus one single-request H100 scenario and the `profile-calibrated` option for
+interpolating a measured step-duration CSV. Every other scenario remains synthetic. For the
+analytical model two consequences follow, and they are stated in every artifact:
 
 - The device reports an *achieved* throughput and bandwidth. Those figures are declared in the
   scenario, not measured here.
@@ -1042,9 +1124,10 @@ Two consequences follow, and they are stated in every artifact:
   listed in the cost model's own notes and echoed into `config.txt`.
 
 Using the simulator to compare two configurations of the *same* synthetic device is sound: both
-sides carry the same assumptions. Using it to predict a real GPU is not sound until the model is
-calibrated against one. The provenance lattice exists so that a calibrated run cannot be confused
-with an uncalibrated one.
+sides carry the same assumptions. Using it to predict a real GPU is not sound unless the model is
+calibrated against that device and operating regime, and the calibrated examples state the batch and
+context range they cover. The provenance lattice exists so that a calibrated run cannot be
+confused with an uncalibrated one.
 
 No provider trace is used to claim a latency, an energy figure or a calibrated result. Four public
 traces are replayed under [examples/real-traces](examples/real-traces/README.md), and what they
@@ -1075,8 +1158,8 @@ the same values with the same column order.
 The scenarios in this README were produced with:
 
 ```bash
-java -jar target/docket-1.1.0.jar -r 3 scenarios/single-gpu-poisson.properties
-java -jar target/docket-1.1.0.jar -r 3 scenarios/loaded-7b-memory-pressure.properties
+java -jar target/inferdes-1.2.1.jar -r 3 scenarios/single-gpu-poisson.properties
+java -jar target/inferdes-1.2.1.jar -r 3 scenarios/loaded-7b-memory-pressure.properties
 ```
 
 on a Windows host with a JDK 23 runtime, seed 1, with the committed build. The paper reports the
@@ -1095,8 +1178,8 @@ The placement-by-fidelity check behind the paper's revised claim is regenerated 
 
 ```powershell
 mvn -q -DskipTests package
-javac -cp target/docket-1.1.0.jar -d target/ex14-classes `
-    examples/14-fidelity-aware-edge-routing/src/main/java/com/mechalikh/docket/examples/fidelityedge/*.java
+javac -cp target/inferdes-1.2.1.jar -d target/ex14-classes `
+    examples/14-fidelity-aware-edge-routing/src/main/java/com/mechalikh/inferdes/examples/fidelityedge/*.java
 powershell -File scripts/run_ex14.ps1          # 24 cells, 20 seeds each
 python results/fidelity_ablation/aggregate.py  # -> summary.csv, pivot.csv, metadata.json, FINDINGS.md
 ```
@@ -1116,14 +1199,18 @@ The suite runs on JUnit 5 against the real engine, with no stubs and no simulate
 
 | Layer | Tests | What it establishes |
 |---|---|---|
-| Unit | 170 | Request lifecycle and latency math, the roofline model against hand-computed anchors, paged-cache rounding and refusals, the energy integral, percentile and SLO helpers, the quality curves and their validation, the strict settings reader, the two device-fleet forms and their error paths, the bearer arithmetic and its queue, and the prefill/decode hand-off onto a disaggregated pool with its instant and queued fabric forms |
-| Integration | 27 | The same seed reproduces a run, a different repetition salt changes it, utilisation rises with offered load, a trace whose suspended prefills fill the cache still completes every request, an access link delivers each prompt exactly when its queue releases it, a disaggregated deployment prefills on one pool, transfers the cache and decodes on the other, and granted fidelity and delivered tokens are accounted as distinct goodput views |
+| Unit | 177 | Request lifecycle and latency math, the three cost models, parallelism arithmetic, paged-cache rounding and refusals, the energy integral, percentile and SLO helpers, quality curves, strict settings and scenario validation, fleet and disaggregation forms, bearer and topology arithmetic, and profile-calibration loading |
+| Integration | 39 | Deterministic repetition, load response, cache recovery after suspended prefills, access-link delivery, disaggregated hand-off, agentic lifecycle features, token-weighted goodput, and profile-cost runs |
+| Policy | 9 | Built-in and portfolio-routing decisions against hand-built load snapshots |
+| Metrics | 2 | Demand-ledger recording and SLO/accounting helpers |
+| Engine | 4 | Workload context estimation and replica stepping details |
 | Invariant | 2 | Nineteen assertions re-derive the accounting from the exposed counters of a finished run |
-| Regression | 3 | The two scenarios are pinned to freshly measured goldens |
+| Regression | 5 | The committed scenarios and stale-event paths are pinned to freshly measured goldens |
 | Command line | 16 | Exit codes, `-D` overrides, artifact layout, the unused-key warning, JSON quoting |
-| Examples | 55 | The class-loading hook and its three error paths, each example policy against a hand-built load snapshot including the tier order and budget guard of the edge-placement example, the prompt-size crossover of the offloading example and the pack-onto-the-fullest rule and its batch cap of the consolidation example, every example scenario loading and running, and the disaggregation example's sibling scenarios splitting their deployment flag |
+| Examples | 55 | The class-loading hook and its error paths, each example policy against a hand-built load snapshot, every example scenario loading and running, and the disaggregation sibling scenarios |
+| Tessera | 13 | Graph construction, dependency ordering, link contention, exclusivity, memory guards and determinism of the execution-graph mode |
 
-Total: 286 tests. A full run takes about twenty seconds on the development machine.
+Total: 322 tests. A full run takes about twenty seconds on the development machine.
 
 The invariant layer is the important one for published results. The result object verifies itself
 when it is built: every arrived request is terminal exactly once, completed requests do not
@@ -1136,39 +1223,40 @@ changing the numbers still fails the build.
 ## Project layout
 
 ```text
-Docket/
-├── pom.xml
-├── README.md
-├── LICENSE                       GPL-3.0
-├── scenarios/                    the two committed, runnable scenarios
-├── examples/                     fourteen worked examples, their scenarios, tests and results
-│   ├── README.md                 the index and the measured headline of each example
-│   ├── common.sh                 classpath and run helpers shared by the example scripts
-│   ├── data/                     the generated SLA and session workloads
-│   ├── calibration/              llama.cpp captures, fit and the measured scenario
-│   └── real-traces/              public trace windows, scenarios, converter and replay check
-├── scripts/
-│   ├── run_sweeps.sh             the 19-configuration sweep driver
-│   └── plot_sweeps.py            figures from the sweep output
-├── docs/                         detailed reference pages (see docs/README.md)
-├── configs/                      reserved for reusable fragments (hardware, models)
-├── results/                      reserved for published artifact sets
-└── src/
-    ├── main/java/com/mechalikh/docket/
-    │   ├── cli/                  argument parsing and exit codes
-    │   ├── config/               Settings, Scenario and TraceLoader
-    │   ├── domain/               request, model, device, provenance, states
-    │   ├── engine/               service, replica loop, workload plan and source
-    │   ├── network/              bearer profile and its two-direction queue ledger
-    │   ├── policy/               admission, routing and scheduling strategies
-    │   ├── memory/               memory split and paged KV pool
-    │   ├── cost/                 roofline model and its estimate
-    │   ├── power/                constant-power integration
-    │   ├── metrics/              per-request recording, samples, percentiles, SLO
-    │   └── experiment/           runner, run result and report
-    └── test/java/com/mechalikh/docket/
-        ├── unit/ integration/ invariant/ regression/ cli/ support/
-        └── examples/             the fourteen example scenarios and their tests
+InferDES/
+  pom.xml
+  README.md
+  LICENSE                       GPL-3.0
+  scenarios/                    committed runnable scenarios
+  examples/                     fourteen worked examples, scenarios, tests and results
+    README.md                   the index and measured headline of each example
+    common.sh                   classpath and run helpers shared by the example scripts
+    data/                       generated SLA, session and agentic workloads
+    calibration/                CPU, T4, GPU power and profile captures, fits and scenarios
+    real-traces/                public trace windows, scenarios, converter and replay check
+    parallelism/                tensor and pipeline parallelism scenario
+  scripts/                      sweep, figure, Tessera and review drivers
+  docs/                         detailed reference pages (see docs/README.md)
+  configs/                      reserved for reusable fragments (hardware, models)
+  results/                      published artifact sets
+  src/
+    main/java/com/mechalikh/inferdes/
+      agent/                    workflow graph, agent entity and tool service
+      cli/                      argument parsing and exit codes
+      config/                   Settings, Scenario and TraceLoader
+      domain/                   request, model, device, parallelism, provenance, states
+      engine/                   service, replica loop, workload plan and source
+      network/                  bearer profile and two-direction queue ledger
+      policy/                   admission, routing, scheduling and fidelity strategies
+      memory/                   memory split and paged KV pool
+      cost/                     analytical, calibrated and profile cost models
+      power/                    constant-power integration
+      metrics/                  per-request recording, samples, ledger, percentiles, SLO
+      experiment/               runner, agentic benchmark, run result and report
+      tessera/                  execution-graph mode, scenario, engine and runner
+    test/java/com/mechalikh/inferdes/
+      unit/ integration/ invariant/ regression/ cli/ policy/ metrics/ engine/
+      examples/ tessera/ support/
 ```
 
 `configs/` and `results/` are placeholders kept in the tree for the next stage; they are not used
@@ -1191,9 +1279,9 @@ clause in its error message.
 required settings, extend the arrival drawing in `WorkloadSource`, and extend `describe()` so the
 artifact names it.
 
-**A new cost model.** Implement `ExecutionCostModel`. `Scenario.costModel` currently accepts only
-`roofline-analytical` and says so in its error message; relax that switch when a second model
-exists. A calibrated model should return `isCalibrated() == true` and name its
+**A new cost model.** Implement `ExecutionCostModel`. `Scenario.costModel` currently accepts
+`roofline-analytical`, `roofline-calibrated` and `profile-calibrated`; extend that factory for a new
+model. A calibrated model should return `isCalibrated() == true` and name its
 `calibrationSource()`, which flips the provenance lattice for the whole run.
 
 **A new artifact column.** Append it to the header in `RequestRecorder.HEADER` and to the row
@@ -1204,9 +1292,10 @@ sum correctly fails the build.
 ## Roadmap
 
 `[x]` shipped, `[ ]` not started. Ordered by what would most improve the evidence, not by
-effort. Items marked `1.1` shipped after the 1.1.0 release and are part of the current build.
+effort. Items marked `1.1` shipped after the 1.1.0 release, and items marked `1.2` shipped in the
+current 1.2.1 build.
 
-### Stage 1, shipped
+### Shipped
 
 - [x] A roofline cost model for prefill and decode, analytical and uncalibrated.
 - [x] Several replicas of one device type, with routing across them.
@@ -1226,7 +1315,7 @@ effort. Items marked `1.1` shipped after the 1.1.0 release and are part of the c
       (0.8175 on the Qwen objectives run) instead of not applicable.
 - [x] Fourteen worked examples, each with its own tests and measured result.
 - [x] A strict properties loader, a CLI with exit codes, and CSV, JSONL and console artifacts.
-- [x] Reproducible repetitions and 286 tests, including an accounting invariant per run.
+- [x] Reproducible repetitions and 322 tests, including an accounting invariant per run.
 - [x] `1.1` A fleet of unlike device profiles, one replica per machine, each with its own serving
       limits, so a phone and a datacenter card can answer the same model.
 - [x] `1.1` One access link per bearer, a first-in first-out store-and-forward queue in each
@@ -1242,25 +1331,37 @@ effort. Items marked `1.1` shipped after the 1.1.0 release and are part of the c
       never inputs to routing or admission.
 - [x] `1.1` Example 14: a placement-by-fidelity factorial of six arms, four agentic overhead
       levels and 20 seeds per cell (24 cells), re-testing the paper's placement claim under
-      Docket's cost model. Findings are committed under `results/fidelity_ablation/`.
+      InferDES's cost model. Findings are committed under `results/fidelity_ablation/`.
 - [x] `1.1` A laptop-CPU calibration of roofline service time against llama.cpp, labelled
       `measured` for that run only.
+- [x] `1.2` Tensor and pipeline parallelism estimates through the roofline, with ring all-reduce
+      and stage hand-off charged at the interconnect bandwidth.
+- [x] `1.2` Reasoning-token and agentic tool-call workloads, including `WAITING_TOOL`, tool-result
+      context growth, per-call trace fields, tool-wait cache policies and workflow benchmark classes.
+- [x] `1.2` Interviewed policy and configuration coverage: `context-budget` admission,
+      `static-order` and `portfolio-risk` routing, configurable execution policies, drain-at-horizon,
+      pair-wise `topology.*` bearers, the demand ledger and `placement_decisions.csv`.
+- [x] `1.2` `profile-calibrated` step-duration interpolation, including a batch-one fit mode and
+      explicit extrapolation warnings.
+- [x] `1.2` Tessera execution-graph mode with its own CLI, raw CSV/JSONL artifacts, manifest and
+      tests, alongside the unchanged serving path.
 
 ### Where the project stands
 
-Stage 1 answers one question about one deployment: what happens, in seconds, when arrivals,
+InferDES answers a deployment question quantitatively: what happens, in seconds, when arrivals,
 batching, the KV pool, preemption and the hop from the client meet at these limits. It does that
 without a GPU and with a deterministic answer a reviewer can reproduce. Two boundaries hold it in
 place.
 
 The numbers describe mechanisms, not hardware. Four public traces carry measured arrivals; the
 agentic stream of Example 14 and the example workloads are generated. Latency and throughput come
-from an analytical roofline whose service-time coefficient is fitted to one laptop CPU and one T4
+from an analytical roofline whose service-time coefficients are fitted to one laptop CPU, one T4 and
+one H100 setup
 in the calibration examples; power is fitted to one T4 and, for board power, to vLLM on A100-80GB,
 H100 SXM and H200 SXM, with only the H100 scenario using phase-split GPU power. Until the items below
 are done, no result here, including the trace replays and the Example 14 check, is a statement about a deployment.
 
-The engine underneath is used narrowly but genuinely. Of PureEdgeSim 6.1, Docket imports four
+The engine underneath is used narrowly but genuinely. Of PureEdgeSim 6.1, InferDES imports four
 packages: `simulationengine` (the clock, the event queue and `SimEntity`), `distribution` (the
 seeded samplers), and the two bases its own components extend, `AbstractQueueElement` from
 `simulationengine` and `LinkProfile` from `network`, plus `EnergyModelComputingNode` from `energy`.
@@ -1268,7 +1369,7 @@ seeded samplers), and the two bases its own components extend, `AbstractQueueEle
 broken by insertion serial), `LinkProfile` stores its bearer capacity and propagation time in the
 engine's link profile, and `GpuPowerModel` reads its idle and active watts from the engine's node
 power model. What is not used is the scenario layer, the datacenter and network models and the task
-orchestrator: Docket has its own strict settings loader, its own power accounting in joules and its
+orchestrator: InferDES has its own strict settings loader, its own power accounting in joules and its
 own request lifecycle, because a serving replica batching tokens step by step is not a task graph.
 The access link follows that same line. It borrows the store-and-forward rule a `NetworkLink` of
 PureEdgeSim applies to a file transfer, and implements it as a ledger of two timestamps rather than
@@ -1281,7 +1382,7 @@ merely waiting.
       ceilings, so the Example 14 crossover is a property of the regime and not of round-number
       coefficients.
 - [ ] Cross-check the placement-by-fidelity result against an independent simulator before it is
-      treated as evidence about a real deployment. Docket is the authors' simulator and its check
+      treated as evidence about a real deployment. InferDES is the authors' simulator and its check
       is reported as an internal validation, not a replication.
 
 ### Later, scope
@@ -1289,9 +1390,10 @@ merely waiting.
 - [ ] A link between the serving machines, not only between a client and its site: the bearer
       exists and queues, so an inter-node hop is a second use of the same ledger, and the remaining
       work is deciding which stage pays it.
-- [ ] Pipeline parallelism as a new entity: a pipeline group that owns an ordered list of stages,
-      moves a request stage by stage, and accounts the bubbles. This breaks the one-step-at-a-time
-      invariant of `ReplicaServer`, so it is a new component, not a flag.
+- [ ] A concurrent pipeline timeline as a new entity: the analytical `model.pipelineStages` estimate
+      prices per-step work and stage hand-offs, but a pipeline group that moves many requests stage
+      by stage and accounts bubbles breaks the one-step-at-a-time invariant of `ReplicaServer` and
+      would be a new component.
 - [ ] Route the session identifiers of the Qwen and Mooncake traces through the opt-in prompt-prefix
       cache, and measure the recompute that reuse actually saves on those windows.
 - [ ] An HTTP or gRPC front end, so the simulator can sit behind a load generator.
@@ -1306,7 +1408,7 @@ merely waiting.
 This is the item that motivates the rest. It is also the crowded one: LLMServingSim already
 models disaggregated serving, BLIS offers a fast deterministic alternative, and edge layer
 placement has been studied in isolation. What is missing is a comparison of the two strategies
-under one energy and latency budget, and any result Docket reports on it should be cross-checked
+under one energy and latency budget, and any result InferDES reports on it should be cross-checked
 against an independent simulator before it is believed.
 
 ### Out of scope
@@ -1319,18 +1421,18 @@ against an independent simulator before it is believed.
 
 ## License and citation
 
-Docket is released under the GNU General Public License v3.0, the same license as the
+InferDES is released under the GNU General Public License v3.0, the same license as the
 PureEdgeSim engine it builds on. Every source file carries the GPL header.
 
 If you use it in academic work, cite the repository and the engine:
 
 ```bibtex
-@software{mechalikh_docket,
+@software{mechalikh_inferdes,
   author  = {Mechalikh, Charafeddine},
-  title   = {Docket: a discrete-event simulator for generative AI inference serving},
+  title   = {InferDES: a discrete-event simulator for generative AI inference serving},
   year    = {2026},
-  version = {1.1.0},
-  url     = {https://github.com/CharafeddineMechalikh/Docket},
+  version = {1.2.1},
+  url     = {https://github.com/CharafeddineMechalikh/InferDES},
   license = {GPL-3.0}
 }
 ```

@@ -17,7 +17,7 @@ are one on each axis, so every other scenario in the repository is unchanged.
 
 ## What is modelled
 
-The arithmetic is the same roofline as the rest of Docket, applied to the shard a device holds.
+The arithmetic is the same roofline as the rest of InferDES, applied to the shard a device holds.
 For a prefill of `t` tokens after `p` cached tokens, the per-device work is
 
 ```
@@ -40,7 +40,7 @@ added once such measurements exist.
 ```bash
 mvn -q test-compile
 java -cp "target/classes;target/test-classes;target/lib/*" \
-    com.mechalikh.docket.cli.Main -r 3 \
+    com.mechalikh.inferdes.cli.Main -r 3 \
     examples/parallelism/scenarios/tensor2-pipeline2.properties
 ```
 

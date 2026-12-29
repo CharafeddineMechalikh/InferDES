@@ -13,7 +13,7 @@ for name in ex06-unlimited ex06-cache-then-queue ex06-queue-then-cache; do
 	dest="$OUT/$name"
 	mkdir -p "$dest"
 	echo "== $name"
-	docket -o "$OUT" "examples/06-composite-admission/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
+	inferdes -o "$OUT" "examples/06-composite-admission/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
 		echo "FAILED $name, see $dest/console.txt" >&2
 		exit 1
 	}

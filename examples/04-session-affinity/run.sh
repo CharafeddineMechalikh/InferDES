@@ -13,7 +13,7 @@ for name in ex04-least-queued ex04-affinity; do
 	dest="$OUT/$name"
 	mkdir -p "$dest"
 	echo "== $name"
-	docket -o "$OUT" "examples/04-session-affinity/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
+	inferdes -o "$OUT" "examples/04-session-affinity/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
 		echo "FAILED $name, see $dest/console.txt" >&2
 		exit 1
 	}

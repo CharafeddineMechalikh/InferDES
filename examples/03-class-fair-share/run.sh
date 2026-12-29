@@ -13,7 +13,7 @@ for name in ex03-least-queued ex03-class-objective; do
 	dest="$OUT/$name"
 	mkdir -p "$dest"
 	echo "== $name"
-	docket -o "$OUT" "examples/03-class-fair-share/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
+	inferdes -o "$OUT" "examples/03-class-fair-share/scenarios/$name.properties" > "$dest/console.txt" 2>&1 || {
 		echo "FAILED $name, see $dest/console.txt" >&2
 		exit 1
 	}

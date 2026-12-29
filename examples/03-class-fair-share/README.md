@@ -25,7 +25,7 @@ flowchart LR
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/fairshare/ClassObjectiveRouting.java` implements
+`src/main/java/com/mechalikh/inferdes/examples/fairshare/ClassObjectiveRouting.java` implements
 `RoutingPolicy`. Three details matter more than the scoring:
 
 - Candidates are filtered first through `feasibleCandidates`, the default method of the interface,
@@ -44,7 +44,7 @@ turns and 429 batch jobs. They differ only in routing:
 | Scenario | Setting |
 |---|---|
 | `ex03-least-queued` | `policy.routing=least-queued` |
-| `ex03-class-objective` | `policy.routing.class=com.mechalikh.docket.examples.fairshare.ClassObjectiveRouting` |
+| `ex03-class-objective` | `policy.routing.class=com.mechalikh.inferdes.examples.fairshare.ClassObjectiveRouting` |
 
 Admission is unlimited in both, so a request is only turned away when no replica can hold it. None
 was.

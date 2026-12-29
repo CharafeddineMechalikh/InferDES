@@ -1,5 +1,5 @@
 ---
-description: "Every scenario property Docket reads: models, device profiles, deployment, arrival process, scheduling, access links, and SLO targets."
+description: "Every scenario property InferDES reads: models, device profiles, deployment, arrival process, scheduling, access links, and SLO targets."
 ---
 # Configuration
 
@@ -87,7 +87,10 @@ ends up a factor of 1.07 too large, which is small enough to hide.
 | `experiment.seed` | `1` | Seed of repetition 1; later repetitions derive their own |
 | `experiment.repetitions` | `1` | Integer, at least 1 |
 | `experiment.outputDir` | `output` | Resolved against the working directory; `-o` wins |
+| `experiment.drainAtHorizon` | `false` | Boolean; let admitted work continue after `experiment.durationSeconds` until it drains or the bounded window ends |
+| `experiment.drainMaxSeconds` | `300` | Zero or more; maximum extra simulated seconds when draining at the horizon |
 | `metrics.samplingIntervalSeconds` | `1` | Zero or more; zero disables `samples.csv` rows |
+| `metrics.dumpLedger` | `false` | Boolean; write the per-request demand ledger as `ledger_repN.csv` |
 
 Relative input paths (a trace) are resolved against the scenario file; the output directory is
 resolved against the working directory. An input belongs to the scenario, an output belongs to the
@@ -200,6 +203,7 @@ what `replicas` is for.
 | `replica.maxPrefillChunkTokens` | `2048` | Positive; `0` reads the whole prompt in one step |
 | `replica.allowPreemption` | `true` | Boolean |
 | `replica.victimOrder` | `newest-first` | `newest-first`, `lowest-priority`, `longest-context` |
+| `replica.executionPolicy` | `prefill-first` | Step order: `prefill-first`, `decode-first` or `interleaved` |
 | `replica.abortOnDeadlineMiss` | `false` | Boolean |
 | `replica.tokensPerBlock` | `16` | At least 1 |
 | `replica.runtimeOverheadGiB` | `0` | Zero or more |
@@ -234,6 +238,7 @@ replica.phone.maxBatchSize=1
 | `replica.<profile>.maxPrefillChunkTokens` | the `replica.*` value | Positive |
 | `replica.<profile>.allowPreemption` | the `replica.*` value | Boolean |
 | `replica.<profile>.victimOrder` | the `replica.*` value | Same three labels |
+| `replica.<profile>.executionPolicy` | the `replica.*` value | Same three labels |
 | `replica.<profile>.abortOnDeadlineMiss` | the `replica.*` value | Boolean |
 | `replica.<profile>.tokensPerBlock` | the `replica.*` value | At least 1 |
 | `replica.<profile>.runtimeOverheadGiB` | the `replica.*` value | Zero or more |
@@ -249,8 +254,8 @@ phone runs one sequence at a time and a server batches dozens, so a fleet that s
 would compare a placement against a deployment nobody runs. A profile may appear more than once,
 which means several machines of that kind; those replicas are numbered `-1`, `-2` and so on, because
 a cache refusal has to say which machine ran out. `replicas` and `replicas.count` together are
-refused rather than resolved by precedence, and an override key outside the eight above is reported
-by name instead of being left at the fleet default.
+refused rather than resolved by precedence, and an override key outside the serving keys above is
+reported by name instead of being left at the fleet default.
 
 Booleans accept `true`, `false`, `yes`, `no`, `on`, `off`, `1`, `0`, in any case.
 
@@ -430,8 +435,12 @@ total generation = `reasoningTokens + visible answer tokens`.
 | Key | Default | Rule |
 |---|---|---|
 | `workload.agentic.probability` | `0` | `0..1`; probability a generated request is agentic |
-| `workload.agentic.toolCalls` | `0` | Zero or more; tool calls per agentic request |
-| `workload.agentic.toolResultTokens` | `128` | Zero or more; tokens appended to context per tool result |
+| `workload.agentic.toolCalls` | `0` | Zero or more; tool calls per agentic request when no distribution is set |
+| `workload.agentic.toolCallsDistribution.name` | none | Optional distribution for tool calls per agentic request, overriding the fixed count |
+| `workload.agentic.toolCallsDistribution.<attribute>` | none | Attribute of that distribution, plus optional `min`, `max` |
+| `workload.agentic.toolResultTokens` | `128` | Zero or more; tokens appended to context per tool result when no distribution is set |
+| `workload.agentic.toolResultTokensDistribution.name` | none | Optional distribution for result tokens per call, overriding the fixed size |
+| `workload.agentic.toolResultTokensDistribution.<attribute>` | none | Attribute of that distribution, plus optional `min`, `max` |
 | `workload.agentic.toolLatencySeconds` | `0.5` | Zero or more; simulated external tool execution time per call |
 | `workload.contextEstimate` | `oracle` | `oracle` reads the request's planned final context in the placement filter; `forecast` uses the expectations below; `conservative` reserves a fixed amount |
 | `workload.contextEstimate.expectedToolCalls` | `0` | Forecast expectation, not the arriving request's realized count |
@@ -440,9 +449,10 @@ total generation = `reasoningTokens + visible answer tokens`.
 | `workload.contextEstimate.headroomTokens` | `0` | Extra tokens kept free by the forecast |
 | `workload.contextEstimate.conservativeTokens` | `0` | Fixed reserve beyond the prompt and predicted answer |
 
-When enabled, a request runs repeated inference rounds: decode -> tool call (`WAITING_TOOL`, KV retained)
--> tool-result tokens prefetched into context -> resume decode. This simulates agentic workloads whose
-context and latency grow with tool use. Leave probability/calls at `0` for plain single-shot inference.
+When enabled, a request runs repeated inference rounds: decode -> tool call (`WAITING_TOOL`, KV
+retained by default or released when `replica.toolWaitCachePolicy=release`) -> tool-result tokens
+prefetched into context -> resume decode. This simulates agentic workloads whose context and latency
+grow with tool use. Leave probability/calls at `0` for plain single-shot inference.
 
 ### Controller knowledge
 
@@ -503,8 +513,22 @@ See [trace replay](traces.md) for the column schema.
 | `policy.contextBudget.expectedReasoningTokens` | `0` | Zero or more |
 | `policy.contextBudget.headroomTokens` | `0` | Zero or more |
 | `policy.predictedDeadline.tolerance` | `1` | Zero or more; fraction of the slack |
-| `policy.routing` | `least-queued` | `round-robin`, `least-queued`, `least-predicted-work`, `static-order` |
+| `policy.routing` | `least-queued` | `round-robin`, `least-queued`, `least-predicted-work`, `static-order`, `portfolio-risk` |
 | `policy.routing.class` | unset | Fully qualified class implementing `RoutingPolicy`; wins over `policy.routing` |
+| `policy.portfolio.lambda` | `1.0` | Weight on portfolio risk in the `portfolio-risk` score |
+| `policy.portfolio.gamma` | `0.5` | Weight on projected KV pressure |
+| `policy.portfolio.mode` | `welford` | Risk estimator mode passed to `PortfolioRiskRouting` |
+| `policy.portfolio.window` | `10` | Window length exposed for the policy's online statistics |
+| `policy.portfolio.alpha` | `0.1` | Decay parameter exposed for the policy's online statistics |
+| `policy.portfolio.minSamples` | `3` | Resident samples before risk scoring replaces the cold-start fallback |
+| `policy.portfolio.horizon` | `30` | Demand horizon in seconds |
+| `policy.portfolio.netNormalizer` | `5` | Normalizer for network demand relative to the rest of the portfolio |
+| `policy.portfolio.riskScale` | `1` | Multiplier on the risk term |
+| `policy.portfolio.prediction` | `oracle` | Incoming agentic profile source: `oracle`, `history` or `none` |
+| `policy.portfolio.minResidents` | `0` | Minimum resident requests before risk is counted |
+| `policy.portfolio.feasibility` | `oracle` | Candidate filter: `oracle` or `predicted` |
+| `policy.portfolio.predError` | `0` | Prediction-error allowance for predicted feasibility |
+| `policy.portfolio.weights` | `1,1,1` | Weights on the compute, KV and network demand components |
 | `policy.scheduling` | `fcfs` | `fcfs`, `priority`, `shortest-expected-first`, `shortest-oracle-first` |
 | `policy.scheduling.class` | unset | Fully qualified class implementing `SchedulingPolicy`; wins over `policy.scheduling` |
 | `policy.fidelity` | `none` | `none`, `full` or `deadline-ladder` |
@@ -565,10 +589,11 @@ third column names a service class; unnamed points apply to every class and name
 override them. Points must lie in `[0, 1]`, be strictly increasing in fidelity and
 non-decreasing in quality, and reach at least 0.95 at the last point. A curve supplied without
 `quality.calibration.provenance=measured` is reported as `literature`, never as a measurement
-of this deployment.
+of this deployment. The curve reports the source file it was loaded from, so a measured curve
+stays distinguishable from an analytic one.
 
-The scenario description prints the model (`quality linear (token weight 0.00, synthetic)`)
-and every summary writes `model_quality_weighted_goodput` next to the two older goodputs. The
+The scenario description prints the model (`quality linear (token weight 0.00, synthetic)`) and every
+summary writes `model_quality_weighted_goodput` next to the two older goodputs. The
 three columns are deliberately distinct: granted share, delivered-token share, and the
 configured model.
 

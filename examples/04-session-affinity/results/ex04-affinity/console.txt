@@ -1,4 +1,4 @@
-Docket development build | experiment "ex04-affinity"
+InferDES development build | experiment "ex04-affinity"
 ------------------------------------------------------------------------------
 simulated duration   : 35.000 s per repetition
 repetitions          : 1, seed 1

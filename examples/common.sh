@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared setup for the example scripts: move to the repository root, decide the classpath
-# separator of this platform, and expose a `docket` function that runs the simulator with the
+# separator of this platform, and expose a `inferdes` function that runs the simulator with the
 # example policies on the classpath.
 #
 # The policies in examples/*/src are compiled into target/test-classes by `mvn test-compile`,
@@ -28,8 +28,8 @@ export CLASSPATH
 
 # Runs one scenario. Results land under <root>/<experiment.name>/, which is how the CLI writes
 # them; the caller decides where <root> is.
-docket() {
-	java -cp "$CLASSPATH" com.mechalikh.docket.cli.Main "$@"
+inferdes() {
+	java -cp "$CLASSPATH" com.mechalikh.inferdes.cli.Main "$@"
 }
 
 # Keeps the four small artifacts of a run and drops the per-request table, which is large and

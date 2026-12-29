@@ -18,7 +18,7 @@ flowchart LR
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/template/TemplateScheduling.java` is forty lines, most
+`src/main/java/com/mechalikh/inferdes/examples/template/TemplateScheduling.java` is forty lines, most
 of them Javadoc. The order is:
 
 ```java
@@ -42,7 +42,7 @@ The four contract points the class documents:
 ## Loading it from a scenario
 
 ```properties
-policy.scheduling.class=com.mechalikh.docket.examples.template.TemplateScheduling
+policy.scheduling.class=com.mechalikh.inferdes.examples.template.TemplateScheduling
 ```
 
 The `policy.<kind>.class` key takes precedence over the short name for admission, routing and

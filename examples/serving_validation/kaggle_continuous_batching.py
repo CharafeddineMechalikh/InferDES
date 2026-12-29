@@ -3,11 +3,11 @@
 
 PURPOSE
 -------
-Docket's own serving loop is serial, prefill-priority and uses an analytical roofline cost model.
+InferDES's own serving loop is serial, prefill-priority and uses an analytical roofline cost model.
 The manuscript explicitly does NOT claim validation against a production continuous-batching
 engine. This script supplies the missing comparator. It replays one deterministic synthetic
 workload through vLLM's asynchronous engine on a Kaggle T4 and writes per-request timings in the
-same shape as Docket's ``requests.csv``. A second script (``compare_to_docket.py``) then compares
+same shape as InferDES's ``requests.csv``. A second script (``compare_to_inferdes.py``) then compares
 the two arms on the identical workload.
 
 STATUS: NOT YET RUN. This file is code only. No result is asserted anywhere in the manuscript
@@ -36,9 +36,9 @@ Single-GPU operation is forced by setting CUDA_VISIBLE_DEVICES=0.
 
 Set options with environment variables before calling main(), for example:
 
-    os.environ["DOCKET_N"] = "120"
-    os.environ["DOCKET_RATE"] = "240"
-    os.environ["DOCKET_MODEL"] = "Qwen/Qwen2.5-0.5B-Instruct"
+    os.environ["INFERDES_N"] = "120"
+    os.environ["INFERDES_RATE"] = "240"
+    os.environ["INFERDES_MODEL"] = "Qwen/Qwen2.5-0.5B-Instruct"
 
 OUTPUT (all under ./kaggle_out/)
 -------------------------------
@@ -48,7 +48,7 @@ OUTPUT (all under ./kaggle_out/)
     run.log             console transcript (redirect when running from a notebook)
 
 The workload, arrival stream and requested output lengths are generated locally with seed 1,
-so the same workload can be replayed through Docket by writing a trace scenario that points at
+so the same workload can be replayed through InferDES by writing a trace scenario that points at
 ``kaggle_out/workload.csv`` (see README.md). Prompts are synthetic token-id sequences: serving
 cost in both simulators depends on token counts, not on the natural-language content.
 
@@ -74,16 +74,16 @@ import torch
 # ------------------------------------------------------------------------------------------------
 # Configuration (env-overridable so the whole benchmark fits in one Kaggle cell).
 # ------------------------------------------------------------------------------------------------
-MODEL = os.environ.get("DOCKET_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
-DTYPE = os.environ.get("DOCKET_DTYPE", "float16")
-N = int(os.environ.get("DOCKET_N", "120"))
-RATE = float(os.environ.get("DOCKET_RATE", "240"))          # requests per minute
-HORIZON = float(os.environ.get("DOCKET_HORIZON", "30.0"))   # seconds of arrivals
-SEED = int(os.environ.get("DOCKET_SEED", "1"))
-P_MIN, P_MODE, P_MAX = (int(x) for x in os.environ.get("DOCKET_PROMPT", "128,256,512").split(","))
-O_MIN, O_MODE, O_MAX = (int(x) for x in os.environ.get("DOCKET_OUTPUT", "32,64,96").split(","))
-MAX_MODEL_LEN = int(os.environ.get("DOCKET_MAX_LEN", "2048"))
-OUT = Path(os.environ.get("DOCKET_OUT", "kaggle_out"))
+MODEL = os.environ.get("INFERDES_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+DTYPE = os.environ.get("INFERDES_DTYPE", "float16")
+N = int(os.environ.get("INFERDES_N", "120"))
+RATE = float(os.environ.get("INFERDES_RATE", "240"))          # requests per minute
+HORIZON = float(os.environ.get("INFERDES_HORIZON", "30.0"))   # seconds of arrivals
+SEED = int(os.environ.get("INFERDES_SEED", "1"))
+P_MIN, P_MODE, P_MAX = (int(x) for x in os.environ.get("INFERDES_PROMPT", "128,256,512").split(","))
+O_MIN, O_MODE, O_MAX = (int(x) for x in os.environ.get("INFERDES_OUTPUT", "32,64,96").split(","))
+MAX_MODEL_LEN = int(os.environ.get("INFERDES_MAX_LEN", "2048"))
+OUT = Path(os.environ.get("INFERDES_OUT", "kaggle_out"))
 
 
 def triangular(rng: random.Random, lo: int, mode: int, hi: int) -> int:
@@ -235,7 +235,7 @@ async def replay(engine, SamplingParams, requests: list[dict]) -> list[dict]:
 
 
 def percentile(values: list[float], q: float) -> float:
-    """Type-7 percentile, matching Docket's summary columns."""
+    """Type-7 percentile, matching InferDES's summary columns."""
     if not values:
         return float("nan")
     ordered = sorted(values)

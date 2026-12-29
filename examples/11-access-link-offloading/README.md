@@ -33,7 +33,7 @@ flowchart TD
 ## The fleet
 
 Two replicas, one per machine, so the only thing that decides where a request goes is the policy. All
-figures are synthetic and every artifact row repeats `cost_provenance=synthetic`.
+figures are synthetic and every artifact row repeats `cost_provenance=synthetic` and `cost_calibration=uncalibrated`.
 
 | Profile | Family | Memory | fp16 TFLOPS | Idle / active W | Access bearer |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@ scenarios are the control that shows the effect is the bearer and not the policy
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/offload/OffloadByPromptSizeRouting.java` reads
+`src/main/java/com/mechalikh/inferdes/examples/offload/OffloadByPromptSizeRouting.java` reads
 `request.getInputTokens()` and `ReplicaLoad.tier()`. A prompt of at most `PROMPT_LIMIT` (400) tokens
 prefers the `cloud-accelerator` tier; a longer one prefers `edge-datacenter`; within the preferred
 tier it takes the least loaded replica, and if the preferred tier has no feasible replica it falls
@@ -110,7 +110,7 @@ examples/11-access-link-offloading/run.sh
 The script runs the four scenarios into `results/`, prints the `mean over` line of each, and runs
 `offload_savings.py`, which reports the offloaded share, the uplink each cohort pays and the latency it
 sees from the per-request tables before they are dropped. The decision logic is pinned in
-`src/test/java/com/mechalikh/docket/examples/OffloadByPromptSizeRoutingTest.java`.
+`src/test/java/com/mechalikh/inferdes/examples/OffloadByPromptSizeRoutingTest.java`.
 
 ## Limits
 

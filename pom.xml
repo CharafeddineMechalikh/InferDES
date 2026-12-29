@@ -4,11 +4,11 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<groupId>io.github.charafeddinemechalikh</groupId>
-	<artifactId>docket</artifactId>
+	<artifactId>inferdes</artifactId>
 	<version>1.2.1</version>
-	<name>Docket</name>
+	<name>InferDES</name>
 	<description>Research-grade discrete-event simulator for generative AI (LLM) inference serving, built on the PureEdgeSim engine</description>
-	<url>https://github.com/CharafeddineMechalikh/Docket</url>
+	<url>https://github.com/CharafeddineMechalikh/InferDES</url>
 
 	<licenses>
 		<license>
@@ -22,7 +22,7 @@
 		<maven.compiler.release>11</maven.compiler.release>
 		<pureedgesim.version>6.1</pureedgesim.version>
 		<junit.version>5.8.2</junit.version>
-		<mainClass>com.mechalikh.docket.cli.Main</mainClass>
+		<mainClass>com.mechalikh.inferdes.cli.Main</mainClass>
 	</properties>
 
 	<build>

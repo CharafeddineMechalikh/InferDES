@@ -1,4 +1,4 @@
-Docket development build | experiment "ex01-edf"
+InferDES development build | experiment "ex01-edf"
 ------------------------------------------------------------------------------
 simulated duration   : 220.000 s per repetition
 repetitions          : 1, seed 1

@@ -17,7 +17,7 @@ for prefill, decode in ((1, 3), (2, 2), (3, 1)):
     if dest.exists():
         for p in sorted(dest.rglob("*"), reverse=True):
             p.unlink() if p.is_file() else p.rmdir()
-    cmd = ["java", "-cp", "target/classes;target/lib/*", "com.mechalikh.docket.cli.Main", "-q",
+    cmd = ["java", "-cp", "target/classes;target/lib/*", "com.mechalikh.inferdes.cli.Main", "-q",
            "-r", "5", "-s", "1", "-o", str(dest),
            "-D", f"deployment.prefillReplicas={prefill}",
            "-D", f"deployment.decodeReplicas={decode}", str(SCEN)]

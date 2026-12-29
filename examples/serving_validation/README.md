@@ -14,8 +14,8 @@ After copying the Kaggle `kaggle_out/` folder into the repository root, run exac
 python examples/serving_validation/run_full_comparison.py --kaggle-out kaggle_out
 ```
 
-That single command (1) converts `workload.csv` to Docket's trace schema, (2) compiles and runs
-Docket on the identical trace, and (3) prints and saves the comparison to
+That single command (1) converts `workload.csv` to InferDES's trace schema, (2) compiles and runs
+InferDES on the identical trace, and (3) prints and saves the comparison to
 `results/serving_validation/comparison.csv`. No manual path editing. If Java/Maven are already
 built, add `--skip-build`.
 
@@ -28,8 +28,8 @@ download `kaggle_out.zip` from the Output panel, and unzip it at the repository 
 transformers, no vLLM — so it cannot fail on Kaggle version mismatches. It defines a decoder-only
 transformer with the operator shape of Qwen2.5-0.5B-Instruct (layers/heads/head-dim/FFN/vocab,
 seeded random weights) and runs a real dynamic continuous-batching serving loop on the GPU. It is
-a controlled hardware benchmark of the same per-step arithmetic Docket prices, **not** a
-production engine and **not** a pretrained model. Set `DOCKET_TINY=1` for a fast smoke test.
+a controlled hardware benchmark of the same per-step arithmetic InferDES prices, **not** a
+production engine and **not** a pretrained model. Set `INFERDES_TINY=1` for a fast smoke test.
 
 The older `kaggle_dynamic_batching.py` (torch + transformers) also failed on a Kaggle Python 3.13
 image: its `transformers` expected `torch._utils._chunk_or_narrow_cat`, which the installed torch
@@ -52,8 +52,8 @@ The earlier `kaggle_continuous_batching.py` (vLLM) is **deprecated**: on Kaggle 
 torch/vLLM version mismatch makes it fail at import, and newer vLLM drops reliable Turing support.
 It is kept for reference only.
 
-The workload is generated locally with seed 1: Poisson arrivals at `DOCKET_RATE` requests/min
-over `DOCKET_HORIZON` seconds, triangular prompt and output lengths. Prompts are repeated token ids,
+The workload is generated locally with seed 1: Poisson arrivals at `INFERDES_RATE` requests/min
+over `INFERDES_HORIZON` seconds, triangular prompt and output lengths. Prompts are repeated token ids,
 so prompt length is exact and content is irrelevant to serving cost.
 
 ## Run in Kaggle
@@ -65,7 +65,7 @@ Create a GPU notebook with a T4 and run one cell:
 ```
 
 No installs, no kernel restart. Lower the cost with env vars before running, e.g.
-`os.environ["DOCKET_N"] = "60"`. Outputs (under `kaggle_out/`):
+`os.environ["INFERDES_N"] = "60"`. Outputs (under `kaggle_out/`):
 
 | File | Contents |
 |---|---|
@@ -73,20 +73,20 @@ No installs, no kernel restart. Lower the cost with env vars before running, e.g
 | `torch_requests.csv` | per-request arrival, submit, first-token, completion; TTFT/E2E/TPOT; token counts |
 | `torch_summary.json` | versions, GPU, model shape, completion and aggregate latency/throughput |
 
-The script was smoke-tested locally on CPU with `DOCKET_TINY=1`: four requests with unequal
+The script was smoke-tested locally on CPU with `INFERDES_TINY=1`: four requests with unequal
 prompt lengths (5/6/6/6) prefilled and decoded together in a shared batch completed with exactly
 the requested token counts, and `torch_requests.csv` / `torch_summary.json` were written correctly.
 
 Copy `kaggle_out/` back to the local machine before running the comparison.
 
-## Replay the identical workload through Docket
+## Replay the identical workload through InferDES
 
-Convert the Kaggle workload to Docket's trace schema and point a scenario at it:
+Convert the Kaggle workload to InferDES's trace schema and point a scenario at it:
 
 ```python
 import csv
 rows = list(csv.DictReader(open("kaggle_out/workload.csv")))
-with open("kaggle_out/workload_docket.csv", "w", newline="") as f:
+with open("kaggle_out/workload_inferdes.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["arrival_time_s", "model_id", "input_tokens", "output_tokens",
                 "service_class", "session_id"])
@@ -95,10 +95,10 @@ with open("kaggle_out/workload_docket.csv", "w", newline="") as f:
                     "default", ""])
 ```
 
-Minimal scenario (`examples/serving_validation/scenarios/docket-vllm-workload.properties`):
+Minimal scenario (`examples/serving_validation/scenarios/inferdes-vllm-workload.properties`):
 
 ```properties
-experiment.name=docket-vllm-workload
+experiment.name=inferdes-vllm-workload
 experiment.durationSeconds=35
 experiment.seed=1
 experiment.repetitions=1
@@ -135,7 +135,7 @@ replica.maxPrefillChunkTokens=512
 replica.tokensPerBlock=16
 
 workload.pattern=trace
-workload.traceFile=workload_docket.csv   # overridden on the command line by run_full_comparison.py
+workload.traceFile=workload_inferdes.csv   # overridden on the command line by run_full_comparison.py
 workload.prediction=trace-observed
 workload.serviceClass=default
 
@@ -151,16 +151,16 @@ Then:
 
 ```bash
 mvn -q test-compile
-java -cp "target/classes;target/lib/*" com.mechalikh.docket.cli.Main \
+java -cp "target/classes;target/lib/*" com.mechalikh.inferdes.cli.Main \
   -o target/serving-validation \
-  examples/serving_validation/scenarios/docket-vllm-workload.properties
+  examples/serving_validation/scenarios/inferdes-vllm-workload.properties
 ```
 
 ## Compare
 
 ```bash
-python examples/serving_validation/compare_to_docket.py \
-  --docket target/serving-validation/docket-vllm-workload/rep01/requests.csv \
+python examples/serving_validation/compare_to_inferdes.py \
+  --inferdes target/serving-validation/inferdes-vllm-workload/rep01/requests.csv \
   --vllm kaggle_out/torch_requests.csv \
   --out results/serving_validation/comparison.csv
 ```
@@ -172,16 +172,16 @@ arms with signed relative differences. Sample counts accompany every conditional
 
 ## Interpretation rules (important)
 
-1. The Docket coefficients above were fitted to a **static-batch Transformers** loop, while the
+1. The InferDES coefficients above were fitted to a **static-batch Transformers** loop, while the
    comparator here uses a **dynamic-batching Transformers loop with manually padded KV caches**.
    A difference therefore conflates batching policy with the cost model. It is a mechanism
-   comparison, not evidence that Docket predicts a production engine.
+   comparison, not evidence that InferDES predicts a production engine.
 2. The comparator is a reference loop, **not** vLLM or SGLang. Do not describe it as a production
    serving-engine validation in the manuscript.
 3. The workload is synthetic and the trace has fixed arrivals. Repeating the run with the same
    seed is a deterministic replay, not an independent workload sample.
 4. The comparator's greedy decoding, manual KV padding and prefill-priority scheduling differ
-   from Docket's analytical cost model in ways beyond batching; the comparison isolates observable
+   from InferDES's analytical cost model in ways beyond batching; the comparison isolates observable
    serving behaviour, not internal state equivalence.
 5. Record the exact torch version, GPU, model shape and timestamp from `torch_summary.json` in
    any manuscript table derived from this benchmark.
@@ -189,5 +189,5 @@ arms with signed relative differences. Sample counts accompany every conditional
 ## Not yet done
 
 - A production engine comparator (vLLM/SGLang) that installs reliably on the target image.
-- A step-time microbenchmark for fitting Docket's coefficients to the dynamic loop.
+- A step-time microbenchmark for fitting InferDES's coefficients to the dynamic loop.
 - Any manuscript claim based on these outputs.

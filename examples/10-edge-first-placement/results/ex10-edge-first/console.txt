@@ -1,4 +1,4 @@
-Docket development build | experiment "ex10-edge-first"
+InferDES development build | experiment "ex10-edge-first"
 ------------------------------------------------------------------------------
 simulated duration   : 240.000 s per repetition
 repetitions          : 3, seed 1

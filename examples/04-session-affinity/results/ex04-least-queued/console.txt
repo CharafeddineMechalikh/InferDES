@@ -1,4 +1,4 @@
-Docket development build | experiment "ex04-least-queued"
+InferDES development build | experiment "ex04-least-queued"
 ------------------------------------------------------------------------------
 simulated duration   : 35.000 s per repetition
 repetitions          : 1, seed 1

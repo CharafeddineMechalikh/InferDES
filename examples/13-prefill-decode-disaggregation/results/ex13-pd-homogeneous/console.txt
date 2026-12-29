@@ -1,4 +1,4 @@
-Docket development build | experiment "ex13-pd-homogeneous"
+InferDES development build | experiment "ex13-pd-homogeneous"
 ------------------------------------------------------------------------------
 simulated duration   : 300.000 s per repetition
 repetitions          : 3, seed 1

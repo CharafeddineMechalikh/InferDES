@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure whole-system power from the battery while the laptop is unplugged.
 
-The two coefficients Docket's energy model needs are the power the machine draws when the
+The two coefficients InferDES's energy model needs are the power the machine draws when the
 replica is idle and when it is busy. On a laptop the battery reports its discharge rate in mW,
 which is the whole system: the CPU, the screen and everything else. That is the right figure for
 a single-device deployment of this profile, and the wrong figure for a GPU server, where the

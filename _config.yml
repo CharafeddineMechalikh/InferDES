@@ -1,5 +1,5 @@
 theme: jekyll-theme-cayman
-title: Docket
+title: InferDES
 description: A discrete-event simulator for generative-AI (LLM) inference serving.
 plugins:
   - jekyll-relative-links

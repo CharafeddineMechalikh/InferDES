@@ -13,7 +13,7 @@ def run(policy, chunk, reps=5):
     name = f"{policy}_c{chunk}"
     dest = RAW / name
     dest.mkdir(parents=True, exist_ok=True)
-    cmd = ["java", "-cp", "target/classes;target/lib/*", "com.mechalikh.docket.cli.Main",
+    cmd = ["java", "-cp", "target/classes;target/lib/*", "com.mechalikh.inferdes.cli.Main",
            "-q", "-r", str(reps), "-s", "1", "-o", str(dest),
            "-D", f"replica.executionPolicy={policy}",
            "-D", f"replica.maxPrefillChunkTokens={chunk}", SCEN]

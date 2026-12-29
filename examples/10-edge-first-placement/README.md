@@ -39,8 +39,9 @@ flowchart TD
 
 Four replicas serve one synthetic 1B decoder across three device families, each an order of
 magnitude apart on both axes the roofline reads. Every number in the scenarios is synthetic; the
-artifacts repeat this as `cost_provenance=synthetic`, and the results should be read as a comparison
-of placement rules under a known spread of service times, never as a prediction about hardware.
+artifacts repeat this as `cost_provenance=synthetic` and `cost_calibration=uncalibrated`, and the results should be read as a
+comparison of placement rules under a known spread of service times, never as a prediction about
+hardware.
 
 | Profile | Family (`device.<profile>.type`) | Memory | Bandwidth | fp16 TFLOPS | Idle / active W | Batch ceiling |
 |---|---|---|---|---|---|---|
@@ -55,7 +56,7 @@ target of 2 seconds so the budget guard has something to work with. Three repeti
 
 ## The two policies
 
-`src/main/java/com/mechalikh/docket/examples/edgefirst/EdgeFirstRouting.java` walks the tier order
+`src/main/java/com/mechalikh/inferdes/examples/edgefirst/EdgeFirstRouting.java` walks the tier order
 `edge-device > edge-datacenter > cloud-accelerator` and, inside the first tier that has a feasible
 replica, picks the one with the fewest requests already inside (ties broken by replica id). A replica
 whose family is not listed is treated as the most expensive machine there is and placed after every
@@ -125,7 +126,7 @@ examples/10-edge-first-placement/run.sh
 
 The script runs the four scenarios into `results/`, prints the `mean over` line of each, and runs
 `tier_placement.py`, which reports the per-tier share and edge TTFT above from the per-request tables
-before they are dropped. The placement test lives in `src/test/java/com/mechalikh/docket/examples/EdgeFirstRoutingTest.java`
+before they are dropped. The placement test lives in `src/test/java/com/mechalikh/inferdes/examples/EdgeFirstRoutingTest.java`
 and fixes the tier order, the within-tier choice, the unlisted-tier fallback and the budget guard.
 
 ## Limits

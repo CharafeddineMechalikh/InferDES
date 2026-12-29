@@ -1,12 +1,14 @@
 ---
-description: "The roofline cost model behind prefill and decode latency, continuous batching, and the coefficients measured against llama.cpp."
+description: "The analytical, calibrated and profile-based cost models behind prefill and decode latency, continuous batching, and the committed calibration captures."
 ---
 # Cost model
 
-The only implemented execution model is `roofline-analytical`. It turns a step description into
-seconds, and it also reports the flops, the bytes, the binding term and whether the answer is
-inside the envelope it was checked against. This page gives the formulas, the power model and the
-calibration contract.
+Three execution models are implemented: `roofline-analytical`, `roofline-calibrated` and
+`profile-calibrated`. The first two share the roofline formulas on this page and differ in
+whether their coefficients were fitted to a measurement. The third interpolates measured step durations from a CSV while retaining
+the same flop and byte accounting. Every model reports the flops, the bytes, the binding term and
+whether the answer is inside the envelope it was checked against. This page gives the formulas, the
+power model and the calibration contract.
 
 ## The roofline
 
@@ -179,6 +181,9 @@ The model attaches warnings to the run when:
 | More than `cost.supportedMaxBatchSize` sequences | The batch exceeds the envelope the form was checked against |
 | More than `cost.supportedMaxStepTokens` tokens in one step | The step exceeds the token envelope |
 | `kvBytesPerScalar < bytesPerParameter` | The cache is quantized more aggressively than the weights; the arithmetic term is unchanged but a real backend differs |
+| `cost.model=profile-calibrated` | Step duration comes from a measured profile rather than the analytic roofline |
+| Profile size outside the measured range | The estimate is extrapolated outside the measured prefill or decode domain |
+| Profile with `cost.profile.batchOneOnly=true` and batch > 1 | The batch greater than one is a held-out regime for the batch-one profile |
 | `OVERHEAD` binding term | The launch overhead dominates the step |
 | Quantized kernel, compute precision differs from storage | The duration divides by the compute-format throughput, which the scenario must declare |
 | Quantized kernel, dequantization or expansion non-zero | The added flops and bytes model fused-kernel unpacking and are not measured unless the calibration source says so |
@@ -217,25 +222,42 @@ of a 30 s repetition reports about `150 * 29.9 + 20 * 0.1 = 4,487 J`, which is t
 
 Energy is reported in joules and watt-hours in the artifacts, per request and per run.
 
+## Profile-calibrated step durations
+
+With `cost.model=profile-calibrated`, `ProfileCostModel` reads the CSV named by
+`cost.profile.source`. Each row names the model, the phase (`prefill` or `decode`), the batch size
+and the size dimension (prompt tokens for prefill, cached context for decode), together with a
+measured step duration. Durations are interpolated inside the measured domain for a matching model,
+phase and batch, and an estimate outside that domain is marked extrapolated. An absent matching row
+is an error rather than a silent analytic fallback. The flop and byte terms still come from
+`RooflineAnalyticalCostModel`, so artifacts keep comparable arithmetic counts.
+
+With `cost.profile.batchOneOnly=true`, rows whose batch exceeds one are ignored, which turns larger
+batches into genuine held-out observations. The model reports `isCalibrated() == true` and names
+the profile path, with a batch-one note when that mode is active, in `calibrationSource()`.
+
 ## Provenance and the calibration contract
 
 `ExecutionCostModel` exposes five facts about itself:
 
-| Method | `roofline-analytical` | `roofline-calibrated` |
-|---|---|---|
-| `name()` | `roofline-analytical` | `roofline-calibrated` |
-| `provenance()` | `synthetic` | `measured` |
-| `isCalibrated()` | `false` | `true` |
-| `calibrationSource()` | `none` | The line the scenario gives in `cost.calibration.source` |
-| `warnings()` | Four caveats | The fitted range and the effective-bandwidth caveat |
+| Method | `roofline-analytical` | `roofline-calibrated` | `profile-calibrated` |
+|---|---|---|---|
+| `name()` | `roofline-analytical` | `roofline-calibrated` | `profile-calibrated` |
+| `provenance()` | `synthetic` | `measured` | `measured` |
+| `isCalibrated()` | `false` | `true` | `true` |
+| `calibrationSource()` | `none` | The line the scenario gives in `cost.calibration.source` | `cost.profile.source`, with a batch-one note when active |
+| `warnings()` | The roofline caveats | The fitted range and the effective-bandwidth caveat | Measured-profile source, extrapolation and held-out-batch notes |
 
-Both classes write `name()` into every artifact row. The calibrated one refuses to load without
-`cost.calibration.source`, and its warnings say that a device-wide coefficient transfers from the
-fitted model and backend only as far as those stay comparable.
+Every class writes `name()` into every artifact row. The calibrated roofline refuses to load
+without `cost.calibration.source`, and its warnings say that a device-wide coefficient transfers
+from the fitted model and backend only as far as those stay comparable. The profile model refuses
+to load without `cost.profile.source` and refuses a step with no matching profile row.
 
-The scenario reports the weakest provenance among the model, the device and the cost model. A
-model that claims to be calibrated while the device is synthetic still yields a synthetic run, and
-the console says so.
+The scenario reports the weakest provenance among the model, the device, its links and the cost
+model. A model that claims to be calibrated while the device is synthetic still yields a synthetic
+run, and the console says so. The calibration flag belongs to the cost model and is reported with
+its name and source in the console, `config.txt`, `summary.csv` and the other artifacts, so an
+analytical run cannot be confused with a fitted one.
 
 A calibrated implementation must:
 
@@ -247,8 +269,11 @@ A calibrated implementation must:
 
 `CalibratedRooflineCostModel` keeps the arithmetic of the analytical model and changes only what
 the estimate calls itself, so point 3 holds by construction. The committed
-[calibration example](../examples/calibration/README.md) fits its two coefficients to a
-llama-bench capture on one CPU and reports the residual against that capture.
+[calibration examples](../examples/calibration/README.md) fit coefficients to a llama-bench capture
+on one laptop CPU and to a Tesla T4 capture, fit board-level prefill and decode power on A100-80GB,
+H100 SXM and H200 SXM, include one single-request H100 vLLM scenario, and exercise the
+`profile-calibrated` interpolation path. Each capture states its hardware, software, batch and
+context range and the residual against that capture.
 
 Scenarios that keep the analytical model remain estimates of a hardware limit under stated
 assumptions, not measurements of a serving engine.

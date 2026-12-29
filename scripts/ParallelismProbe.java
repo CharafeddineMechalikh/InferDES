@@ -1,9 +1,9 @@
-import com.mechalikh.docket.cost.DecodeBatch;
-import com.mechalikh.docket.cost.RooflineAnalyticalCostModel;
-import com.mechalikh.docket.domain.GpuProfile;
-import com.mechalikh.docket.domain.ModelProfile;
-import com.mechalikh.docket.domain.Parallelism;
-import com.mechalikh.docket.memory.GpuMemoryManager;
+import com.mechalikh.inferdes.cost.DecodeBatch;
+import com.mechalikh.inferdes.cost.RooflineAnalyticalCostModel;
+import com.mechalikh.inferdes.domain.GpuProfile;
+import com.mechalikh.inferdes.domain.ModelProfile;
+import com.mechalikh.inferdes.domain.Parallelism;
+import com.mechalikh.inferdes.memory.GpuMemoryManager;
 import java.util.Locale;
 
 /**

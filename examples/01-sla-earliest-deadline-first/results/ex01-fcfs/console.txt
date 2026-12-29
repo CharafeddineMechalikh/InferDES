@@ -1,4 +1,4 @@
-Docket development build | experiment "ex01-fcfs"
+InferDES development build | experiment "ex01-fcfs"
 ------------------------------------------------------------------------------
 simulated duration   : 220.000 s per repetition
 repetitions          : 1, seed 1

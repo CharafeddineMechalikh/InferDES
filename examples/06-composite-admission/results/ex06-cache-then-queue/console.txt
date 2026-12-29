@@ -1,4 +1,4 @@
-Docket development build | experiment "ex06-cache-then-queue"
+InferDES development build | experiment "ex06-cache-then-queue"
 ------------------------------------------------------------------------------
 simulated duration   : 220.000 s per repetition
 repetitions          : 1, seed 1

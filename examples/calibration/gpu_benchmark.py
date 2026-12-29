@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Measure the two device coefficients Docket's `roofline-calibrated` model needs, on a CUDA GPU.
+"""Measure the two device coefficients InferDES's `roofline-calibrated` model needs, on a CUDA GPU.
 
-It mirrors examples/calibration/fit.py exactly. Docket prices a step as
+It mirrors examples/calibration/fit.py exactly. InferDES prices a step as
 
     seconds = max(flops / achievedFlopsPerSecond, bytes / bandwidthBytesPerSecond)
 
@@ -42,7 +42,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as HF_
 DTYPES = {"fp16": torch.float16, "bf16": torch.bfloat16, "fp32": torch.float32}
 
 
-# ---- Docket's arithmetic, copied from RooflineAnalyticalCostModel / fit.py -------------------
+# ---- InferDES's arithmetic, copied from RooflineAnalyticalCostModel / fit.py -------------------
 def prefill_flops(parameters: int, layers: int, query_dimension: int, tokens: int, cached: int = 0) -> float:
     """FLOPs for one prefill of `tokens` new tokens with `cached` prefix tokens already in the KV cache.
 
@@ -78,7 +78,7 @@ def time_call(fn, warmup: int, repeats: int) -> tuple[float, list[float]]:
 
 
 def measure_prefill(model, vocab: int, tokens: int, device, warmup: int, repeats: int) -> dict:
-    # Full forward, including lm_head logits for every position: Docket's 2*P*tokens term counts
+    # Full forward, including lm_head logits for every position: InferDES's 2*P*tokens term counts
     # the projection matrices (and the tied embedding) on every prompt token.
     input_ids = torch.randint(0, vocab, (1, tokens), device=device, dtype=torch.long)
 
@@ -242,7 +242,7 @@ def main() -> None:
         "calibration_source": source,
     }
 
-    out = Path(args.output or f"docket-gpu-{args.dtype}-{args.model.split('/')[-1]}.json")
+    out = Path(args.output or f"inferdes-gpu-{args.dtype}-{args.model.split('/')[-1]}.json")
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\n" + "=" * 72)
@@ -273,7 +273,7 @@ def main() -> None:
         if fraction < 0.5:
             print("  WARNING: the decode fit is dominated by engine overhead, not HBM bandwidth;")
             print("           it is an engine-effective rate, not a device bandwidth.")
-    print("\nValidation (Docket roofline prediction vs measured):")
+    print("\nValidation (InferDES roofline prediction vs measured):")
     for v in validation:
         print(f"  {v['point']:<20} measured {v['measured_s']:8.4f} s, "
               f"predicted {v['predicted_s']:8.4f} s, {v['diff_pct']:+6.1f}%")

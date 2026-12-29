@@ -1,5 +1,5 @@
 ---
-description: "What each output column and artifact means: latency, throughput, energy, SLO attainment, and the provenance label on every estimate."
+description: "What each output column and artifact means: latency, throughput, energy, SLO attainment, the provenance label on every estimate, and the calibration status reported for every run."
 ---
 # Metrics and artifacts
 
@@ -41,14 +41,14 @@ front of a sorted distribution.
 
 ## Outcomes
 
-A request ends in one of four states: `COMPLETED`, `REJECTED`, `TIMED_OUT` or `CANCELLED`. The
-reason next to it is one of:
+A request ends in one of five terminal states: `COMPLETED`, `TRUNCATED`, `REJECTED`, `TIMED_OUT`
+or `CANCELLED`. The reason next to it is one of:
 
 | Reason | State | Cause |
 |---|---|---|
 | `success` | `COMPLETED` | Every requested token was generated |
 | `admission_queue_limit` | `REJECTED` | The queue-limit policy refused the request |
-| `admission_no_cache_capacity` | `REJECTED` | The cache-capacity policy, or routing with no feasible replica, refused |
+| `admission_no_cache_capacity` | `REJECTED` | The cache-capacity or context-budget policy, or routing with no feasible replica, refused |
 | `admission_deadline_infeasible` | `REJECTED` | The predicted-deadline policy refused |
 | `no_replica_for_model` | `REJECTED` | No replica serves the requested model |
 | `prompt_exceeds_model_context` | `REJECTED` | The prompt is longer than `model.maxContextTokens` |
@@ -56,12 +56,12 @@ reason next to it is one of:
 | `client_cancelled` | `CANCELLED` | The client gave up after `cancellationDelaySeconds` |
 | `deadline_missed` | `TIMED_OUT` | The end-to-end deadline passed and `abortOnDeadlineMiss` is on |
 | `simulation_ended` | `TIMED_OUT` | The request was still running when the run reached its duration |
-| `context_limit_reached` | `COMPLETED` | Generation stopped at the model or cache context limit before the requested tokens |
+| `context_limit_reached` | `TRUNCATED` | Generation stopped at the model or cache context limit before the requested tokens |
 | `preempted_not_resumed` | `REJECTED` | The request was preempted and could not be readmitted before the end |
 
-`context_limit_reached` is a completed request with fewer tokens than requested. It counts as
-completed, and its end-to-end latency is measured, but it is visible in the outcome histogram, so
-a run that "completes" everything by truncating output cannot hide behind the success ratio.
+`context_limit_reached` is a truncated request with fewer tokens than requested. It does not count
+as completed, and its end-to-end latency is measured, so a run that "completes" everything by
+truncating output cannot hide behind the success ratio.
 
 The outcome histogram in `summary.csv` is written as `reason:count` pairs, sorted, for a stable
 artifact.
@@ -125,15 +125,15 @@ that produced only a tenth of its tokens contributes $0.1$. The two columns are
 reported side by side; the second is always at most the first, and a large gap
 means the deployment meets deadlines by cutting answers short.
 
-Both are **synthetic proxies**, not measurements of answer accuracy. Docket has
-no quality evaluator or benchmark dataset. A request's fidelity level records a
+Both are **synthetic proxies**, not measurements of answer accuracy. InferDES has
+no benchmark dataset scored for answer accuracy. A request's fidelity level records a
 budget the orchestrator granted, not a score the output received.
 
 Since 1.0 a third column, `model_quality_weighted_goodput`, reports the configured
 [`quality.*` model](configuration.md#quality): an analytic q(f) curve, a measured
 curve loaded from a CSV, or a blend of the granted share with the delivered-token
-share. The scenario description states which one ran and with what provenance, so
-a run using a measured curve can be distinguished from one using an invented one.
+share. The scenario description states which one ran and with what provenance, so a run using a
+measured curve can be distinguished from one using an invented one.
 No quality model changes the simulator's decisions; all three columns are evaluation
 views over the same run.
 
@@ -162,7 +162,7 @@ views over the same run.
 The console prints, in order:
 
 1. a header naming the build, the experiment, the model, the device, the replica count, the cost
-   model, the overall provenance, the policies and the workload;
+   model, the overall provenance, the calibration status, the policies and the workload;
 2. any warning attached to the cost model or the run;
 3. one row per repetition: offered, completed, success, four latency percentiles, goodput,
    tokens per second, energy;
@@ -171,12 +171,13 @@ The console prints, in order:
 6. one line per replica with its counters;
 7. the artifact directory.
 
-The header is deliberately verbose about provenance: the first thing a reader should see is whether
-the numbers are measured or estimated.
+The header is deliberately verbose about provenance and calibration: the first thing a reader
+should see is whether the numbers are measured or estimated and whether the cost model was fitted to
+a measurement or remains analytical.
 
 ## `requests.csv` columns
 
-Columns (in this order):
+The file has 66 columns (in this order):
 
 ```text
 experiment, seed, repetition, cost_model, cost_provenance, cost_calibrated, output_evidence,
@@ -196,7 +197,14 @@ reasoning_tokens_requested, reasoning_tokens_generated, answer_tokens_generated,
 tool_calls_total, tool_calls_done, tool_result_tokens, tool_context_tokens, tool_wait_s, agentic
 ```
 
-Agentic/reasoning fields: `reasoning_*` track hidden thinking tokens (decode+KV cost, separate from visible answer). `tool_*`/`agentic` track agentic tool-call loops (tool calls, tool-result context tokens prefetched, tool wait time). For plain single-shot inference these are zero.
+The leading metadata columns repeat the provenance of the model, device and cost model and the
+output-evidence label (`simulated-estimate` or `calibrated-simulation`) on every row. `config.txt`,
+`summary.csv` (`cost_calibration`) and the console header also state the overall provenance of the
+weakest input, the cost model, its calibration flag and its calibration source for the whole run.
+
+Agentic/reasoning fields: `reasoning_*` track hidden thinking tokens (decode and KV cost, separate
+from visible answer). `tool_*` and `agentic` track agentic tool-call loops (tool calls, tool-result
+context tokens prefetched, tool wait time). For plain single-shot inference these are zero.
 
 Timestamps that never happened are empty. A time of `0` in a timestamp column is a real instant at
 the start of the run, not a sentinel; the sentinel is an empty cell.
@@ -225,12 +233,21 @@ request got under batching with the steps it actually caused.
 
 ```text
 time_s, replica_id, running_sequences, waiting_requests, used_blocks, total_blocks,
-reserved_tokens, cache_occupancy, energy_j, executing
+reserved_tokens, useful_tokens, cache_occupancy, energy_j, executing
 ```
 
 One row per replica per `metrics.samplingIntervalSeconds`. `energy_j` is cumulative. `executing` is
 `true` when at least one sequence was running during the interval, which makes a duty cycle
-directly computable from the column.
+directly computable from the column. `useful_tokens` counts tokens in blocks holding live sequence
+data, distinct from reserved tokens that include block round-up.
+
+## Demand ledger and placement decisions
+
+When `metrics.dumpLedger=true`, each repetition also writes `ledger_repN.csv`, the per-request
+demand series recorded by `DemandLedger` and used by `portfolio-risk` routing. A run with
+`policy.routing=portfolio-risk` writes `placement_decisions.csv` beside `config.txt`: one row per
+routing decision with the candidate replicas, their feature vectors, covariance and KV-pressure
+terms, and the chosen replica.
 
 ## `replicas.csv` columns
 
@@ -268,6 +285,7 @@ The resolved scenario, followed by:
 - the cost model, its provenance, its calibration flag and its calibration source;
 - every warning the run produced;
 - the trace description, as a `# Trace:` line, when the workload replays a recorded file;
+- whether drain-at-horizon was active and its configured window;
 - the pooled count, mean and p99 of each metric.
 
 The file is plain text, one fact per line, so a result can be traced back to the inputs without a

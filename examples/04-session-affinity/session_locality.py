@@ -1,6 +1,6 @@
 """Reports how the turns of one conversation spread over the replicas.
 
-The affinity policy does not make the simulator faster here: Docket does not model shared-prefix
+The affinity policy does not make the simulator faster here: InferDES does not model shared-prefix
 reuse, so a turn that returns to the replica of the previous turn reads no cached tokens. What
 the policy changes is where the turn lands, which is what this script measures from the
 per-request table of a finished run.

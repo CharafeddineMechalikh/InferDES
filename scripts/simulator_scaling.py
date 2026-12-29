@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "review_experiments"
 RAW = OUT / "raw" / "scaling"
 CP = os.pathsep.join(["target/classes", "target/lib/*"])
-MAIN = "com.mechalikh.docket.cli.Main"
+MAIN = "com.mechalikh.inferdes.cli.Main"
 SCENARIO = "scenarios/single-gpu-poisson.properties"
 RATE = 480  # arrivals per minute
 

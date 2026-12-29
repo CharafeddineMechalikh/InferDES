@@ -1,4 +1,4 @@
-Docket 1.0.1 | experiment "qwen-traceA"
+InferDES 1.0.1 | experiment "qwen-traceA"
 ------------------------------------------------------------------------------
 simulated duration   : 1100.000 s per repetition
 repetitions          : 1, seed 1

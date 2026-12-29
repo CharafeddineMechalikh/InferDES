@@ -23,7 +23,7 @@ flowchart LR
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/reservation/InteractiveReservationAdmission.java`
+`src/main/java/com/mechalikh/inferdes/examples/reservation/InteractiveReservationAdmission.java`
 implements `AdmissionPolicy`. The whole decision is this:
 
 ```java

@@ -14,7 +14,7 @@ operator has two levers that are usually studied apart:
 This example crosses the two on one workload and asks whether they are independent. It is the
 serving-layer counterpart of the placement-by-fidelity factorial in the paper's P2 study: the same
 three placement rules crossed with a fidelity ladder on and off, at four levels of agentic
-overhead. P2 used a linear instruction/payload surrogate; Docket replaces it with prefill, decode,
+overhead. P2 used a linear instruction/payload surrogate; InferDES replaces it with prefill, decode,
 batching, a paged KV cache and two network hops. The question is whether P2's conclusion that
 placement selection is inert survives that change of cost model.
 
@@ -92,14 +92,14 @@ Reading the grid:
 - **Placement is not inert in this regime.** The joint rule sends work to the cloud card when the
   on-premise machines cannot hold the context, and 40 ms of WAN is cheap against a 0.80 s retrieval
   deadline. Removing that option costs 97–99 points at every overhead. P2 found the joint scorer
-  worth exactly zero once a static edge tier was available; Docket is the heterogeneous case where
+  worth exactly zero once a static edge tier was available; InferDES is the heterogeneous case where
   it has room to move.
 - **The ladder is conditional, not free.** At 3x it takes joint placement from 0.167 to 0.972, a
   gain of 80.5 points, but attached to the naive balancer or the static edge tier it buys nothing.
   The ladder rescues a policy that already has somewhere feasible to put the shrunken request. This
   is a second measurement of P2's `placement × ladder × overhead` interaction (partial η² = 0.692).
 - **Fidelity is priced, not free.** Under the joint policy the mean generated-token ratio falls from
-  0.90 at 1x to 0.42 at 3x: about 58% of the requested reasoning is shed. Docket charges the
+  0.90 at 1x to 0.42 at 3x: about 58% of the requested reasoning is shed. InferDES charges the
   shorter answer in its `token_weighted_goodput` column. The three goodput columns are synthetic
   proxies, not measured answer accuracy; the fidelity and generated-token columns stay the
   informative signals here because the scenario uses the default linear quality curve.
@@ -122,8 +122,8 @@ The full factorial (24 cells × 20 seeds) is driven from the repository root:
 
 ```powershell
 mvn -q -DskipTests package
-javac -cp target/docket-1.1.0.jar -d target/ex14-classes `
-  examples/14-fidelity-aware-edge-routing/src/main/java/com/mechalikh/docket/examples/fidelityedge/*.java
+javac -cp target/inferdes-1.1.0.jar -d target/ex14-classes `
+  examples/14-fidelity-aware-edge-routing/src/main/java/com/mechalikh/inferdes/examples/fidelityedge/*.java
 powershell -File scripts/run_ex14.ps1
 python results/fidelity_ablation/aggregate.py
 ```
@@ -134,7 +134,7 @@ inputs with their committed seeds.
 
 ## Limits
 
-- Docket is the authors' simulator. This is an internal robustness check with a different cost
+- InferDES is the authors' simulator. This is an internal robustness check with a different cost
   model, **not** an independent-platform replication. The paper reports it as such.
 - The hardware is invented (round-number capacities, synthetic roofline) and the trace is generated,
   not recorded from a production agent. Arrival burstiness is synthetic. No figure here predicts a

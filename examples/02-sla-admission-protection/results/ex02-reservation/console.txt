@@ -1,4 +1,4 @@
-Docket development build | experiment "ex02-reservation"
+InferDES development build | experiment "ex02-reservation"
 ------------------------------------------------------------------------------
 simulated duration   : 220.000 s per repetition
 repetitions          : 1, seed 1

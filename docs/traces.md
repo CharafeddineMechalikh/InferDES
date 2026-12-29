@@ -27,8 +27,9 @@ measured arrival process, not whether the engine predicts a particular deploymen
 A trace supplies arrivals and lengths; it does not supply the time a step takes on the device.
 That number still comes from the [roofline model](cost-model.md), which is uncalibrated here, so
 with the model, device and cost model this repository ships, `overallProvenance` in the console
-stays `synthetic` even when the workload is recorded. Replaying a real trace makes the traffic
-honest; it does not make the latencies measured.
+stays `synthetic` and the cost model reports `roofline-analytical, NOT calibrated` even when the
+workload is recorded. Replaying a real trace makes the traffic honest; it does not make the
+latencies measured.
 
 ## File rules
 
@@ -117,7 +118,10 @@ Two interactions with the experiment settings are worth stating:
 - **Duration.** An arrival scheduled after `experiment.durationSeconds` never happens. The
   `# Trace:` line in `config.txt` counts the rows loaded, not the rows released, so compare it with
   the `offered` column of `summary.csv` to see how much of the trace the run actually reached.
-  Lengthen the duration or lower the time scale to cover the whole file.
+  Lengthen the duration or lower the time scale to cover the whole file. With
+  `experiment.drainAtHorizon=true`, arrivals still stop at the horizon but admitted work continues
+  for up to `experiment.drainMaxSeconds`, so the requested trace window is not distorted by a hard
+  cut at the end.
 - **`workload.stopArrivalsAfterSeconds` is ignored for a trace.** The trace ends where its rows end.
   Use `workload.traceMaxRows` to cut it, and `experiment.durationSeconds` to stop the clock.
   `workload.maxRequests` is raised to the row count by the loader when the trace holds more rows

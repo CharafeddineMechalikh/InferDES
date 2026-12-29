@@ -1,5 +1,5 @@
 ---
-description: "Answers to the questions that come up most when running Docket: request failures, small batches, missing goodput, provenance labels, strict scenario loading, disaggregation accounting, reproducibility, and custom policies."
+description: "Answers to the questions that come up most when running InferDES: request failures, small batches, missing goodput, provenance labels and calibration status, strict scenario loading, disaggregation accounting, reproducibility, and custom policies."
 ---
 # FAQ
 
@@ -8,11 +8,12 @@ in full.
 
 ## Why did a request fail?
 
-A request can end for four reasons, recorded in its `outcome` column: rejected by an admission policy,
-timed out against the horizon or a deadline, cancelled by the client, or stopped because it reached the
-model or cache context limit before generating the requested tokens (`CONTEXT_LIMIT_REACHED`, which is
-not a success). The admission and deadline reasons come from the policy layer; see
-[Policies](policies.md).
+A request ends in `COMPLETED`, `TRUNCATED`, `REJECTED`, `TIMED_OUT` or `CANCELLED`, recorded in
+`final_state`, with a machine-readable `outcome_reason`: rejected by an admission policy, timed out
+against the horizon or a deadline, cancelled by the client, or truncated because it reached the
+model or cache context limit before generating the requested tokens (`context_limit_reached`). The
+admission and deadline reasons come from the policy layer; see [Policies](policies.md) and
+[Metrics](metrics.md#outcomes).
 
 ## Why is my batch smaller than `replica.maxBatchSize`?
 
@@ -28,12 +29,17 @@ Per-class service-level attainment is only computed when the scenario names targ
 not applicable, because there is nothing to measure attainment against. Set the targets in the scenario;
 see [Metrics and artifacts](metrics.md).
 
-## Why is a number labelled synthetic?
+## Why is a number labelled synthetic, or a run uncalibrated?
 
 Every estimate carries a provenance label: synthetic, literature, or measured. A synthetic label means
-the figure comes from the model's coefficients, not from hardware. Nothing is presented as calibrated
-until the calibration contract holds, so a synthetic label is honest, not a bug. See
-[Cost model](cost-model.md).
+the figure comes from the model's coefficients, not from hardware. Every run also states whether its
+cost model is calibrated, which model priced the steps, and the calibration source. An uncalibrated
+model uses coefficients or formulas that were not fitted to a committed hardware capture. Nothing is
+presented as calibrated until the calibration contract holds, so a synthetic label and an uncalibrated
+flag are honest, not a bug. The committed captures cover one laptop CPU, one Tesla T4, board power on
+three datacenter GPUs, one single-request H100 scenario and measured step-profile interpolation when a
+matching CSV is supplied. See [Cost model](cost-model.md) and the
+[calibration examples](../examples/calibration/README.md).
 
 ## Why will my scenario not load, or why do I see an unused-key warning?
 
@@ -77,8 +83,8 @@ cannot instantiate it. See [Contributing](contributing.md) and [API reference](a
 ## Why is energy reported when there is no GPU?
 
 Energy comes from a constant-power model integrated over simulated time, not from a measured device.
-It is a modelled quantity with a provenance label, so it is comparable across configurations but is not
-a statement about real hardware. See [Cost model](cost-model.md).
+It is a modelled quantity with a provenance label and explicit power levels, so it is comparable
+across configurations but is not a statement about real hardware. See [Cost model](cost-model.md).
 
 ## Why is a run slow, and how do I speed it up?
 

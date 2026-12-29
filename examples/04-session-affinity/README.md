@@ -8,7 +8,7 @@ information is which replica served the previous turn. This example writes the s
 policy in the directory, and shows the two rules that come with keeping state: the memory must be
 cleared before each repetition, and it must never override a replica that cannot take the request.
 
-What the replay can measure here is not latency. Prompt-prefix reuse exists in Docket but is opt-in
+What the replay can measure here is not latency. Prompt-prefix reuse exists in InferDES but is opt-in
 and off in this scenario (`replica.prefixCache=false`), so a turn that returns to the previous
 replica reads no cached tokens and the run is not faster. What it measures is where the turns land,
 which is the precondition for a prefix cache to matter.
@@ -25,7 +25,7 @@ flowchart LR
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/affinity/SessionAffinityRouting.java` implements
+`src/main/java/com/mechalikh/inferdes/examples/affinity/SessionAffinityRouting.java` implements
 `RoutingPolicy` with a `Map<String, Integer>` from session identifier to replica identifier:
 
 ```java
@@ -53,7 +53,7 @@ conversations interleave and a stateless policy really does scatter the turns.
 | Scenario | Setting |
 |---|---|
 | `ex04-least-queued` | `policy.routing=least-queued` |
-| `ex04-affinity` | `policy.routing.class=com.mechalikh.docket.examples.affinity.SessionAffinityRouting` |
+| `ex04-affinity` | `policy.routing.class=com.mechalikh.inferdes.examples.affinity.SessionAffinityRouting` |
 
 ## Measured results
 

@@ -184,6 +184,15 @@ The mechanism is refused under prefill/decode disaggregation, where the prompt c
 different replica than the one that would reuse it. With it off, a prefill starts from zero cached
 tokens exactly as it did before the mechanism existed.
 
+## Tool waits and cache retention
+
+An agentic request that enters `WAITING_TOOL` has finished an inference round but still holds its
+generated context. By default the replica retains its KV reservation during the simulated tool wait,
+so the request resumes decoding without recomputing. Setting `replica.toolWaitCachePolicy=release`
+releases the reservation when the tool call starts and re-reserves it when the tool result returns,
+which exposes the cache pressure of many concurrent tool waits and charges recomputation on resume.
+Per-profile overrides in a fleet use the same key under `replica.<profile>.toolWaitCachePolicy`.
+
 ## Counters and what they mean
 
 | Counter | In `summary.csv` | Meaning |

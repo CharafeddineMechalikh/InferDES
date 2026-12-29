@@ -20,7 +20,7 @@ def run(policy, chunk):
     if dest.exists():
         for path in sorted(dest.rglob("*"), reverse=True):
             path.unlink() if path.is_file() else path.rmdir()
-    cmd = ["java", "-cp", "target/classes;target/lib/*", "com.mechalikh.docket.cli.Main",
+    cmd = ["java", "-cp", "target/classes;target/lib/*", "com.mechalikh.inferdes.cli.Main",
            "-q", "-r", "20", "-s", "1", "-o", str(dest),
            "-D", f"replica.executionPolicy={policy}",
            "-D", f"replica.maxPrefillChunkTokens={chunk}", SCEN]

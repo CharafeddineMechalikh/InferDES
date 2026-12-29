@@ -1,12 +1,12 @@
 ---
-description: "Install, build, and run your first Docket simulation, read the console report and the artifacts, run a sweep, and use the simulator from your own code."
+description: "Install, build, and run your first InferDES simulation, read the console report and the artifacts, run a sweep, and use the simulator from your own code."
 ---
 # Getting started
 
-This guide takes you from a clean machine to a finished Docket run, then explains what the run
+This guide takes you from a clean machine to a finished InferDES run, then explains what the run
 produced. It assumes no prior knowledge of the simulator, but it does assume basic familiarity with
-Java and the command line. Docket needs **no GPU**: the latency, memory and energy numbers come from
-analytical models, so a laptop runs a full experiment in seconds.
+Java and the command line. InferDES needs **no GPU**: the latency, memory and energy numbers come from
+analytical models (or optional calibrated/profile models), so a laptop runs a full experiment in seconds.
 
 ## What you need
 
@@ -30,12 +30,12 @@ Maven to use.
 ## Build
 
 ```bash
-git clone https://github.com/CharafeddineMechalikh/Docket.git
-cd Docket
+git clone https://github.com/CharafeddineMechalikh/InferDES.git
+cd InferDES
 mvn clean package
 ```
 
-This produces `target/docket-1.1.0.jar` and fills `target/lib/` with the runtime dependencies, so the
+This produces `target/inferdes-1.2.1.jar` and fills `target/lib/` with the runtime dependencies, so the
 jar is runnable on its own. Build the project once before running anything; the examples and the
 sweeps both call into the compiled classes.
 
@@ -45,19 +45,20 @@ A scenario is one properties file that names a model, a device fleet, a workload
 The committed scenarios live in `scenarios/`. Run the simplest one:
 
 ```bash
-java -jar target/docket-1.1.0.jar scenarios/single-gpu-poisson.properties
+java -jar target/inferdes-1.2.1.jar scenarios/single-gpu-poisson.properties
 ```
 
 Running from loose classes works too, which is handy while you edit:
 
 ```bash
-java -cp "target/classes:target/lib/*" com.mechalikh.docket.cli.Main \
+java -cp "target/classes:target/lib/*" com.mechalikh.inferdes.cli.Main \
     scenarios/single-gpu-poisson.properties
 ```
 
 The console report starts with what ran and how far its numbers can be trusted, then a per-request
-latency summary, batching and cache statistics, energy, and the service-level attainment. Every figure
-carries a provenance label, so you can tell a synthetic estimate from a measured one at a glance.
+latency summary, batching and cache statistics, energy, and the service-level attainment. The header
+names the provenance label and the cost model with its calibration status, so you can tell a
+synthetic analytical estimate from a fitted or measured one at a glance.
 
 ## Read the output
 
@@ -65,10 +66,13 @@ Alongside the console report, a run writes artifacts into the output directory (
 `experiment.outputDir`):
 
 - `requests.csv` and `requests.jsonl` hold one row per request: arrival, admission, prefill and
-  decode times, time-to-first-token, inter-token latency, end-to-end delay, energy, preemptions, and
-  the SLO columns. Timestamps that never happened are empty, not zero.
-- `samples.csv` holds the time series of device state (batch size, allocated blocks, power) sampled
-  through the run.
+  decode times, time-to-first-token, inter-token latency, end-to-end delay, energy, preemptions,
+  fidelity and agentic/reasoning counters, and the SLO columns. Timestamps that never happened are
+  empty, not zero.
+- `samples.csv` holds the time series of device state (batch size, allocated blocks, reserved and
+  useful tokens, cache occupancy, cumulative energy) sampled through the run.
+- `summary.csv`, `replicas.csv` and `slo.csv` hold fleet and per-replica aggregates and
+  per-service-class attainment.
 - The console report is the human summary; the CSV and JSONL are what you plot.
 
 The exact meaning of every column is in [Metrics and artifacts](metrics.md).
@@ -78,7 +82,7 @@ The exact meaning of every column is in [Metrics and artifacts](metrics.md).
 To average over randomness, ask for repetitions with a fixed seed:
 
 ```bash
-java -jar target/docket-1.1.0.jar -r 3 scenarios/loaded-7b-memory-pressure.properties
+java -jar target/inferdes-1.2.1.jar -r 3 scenarios/loaded-7b-memory-pressure.properties
 ```
 
 The committed sweeps live in `scripts/run_sweeps.sh` and reproduce every number the README and the
@@ -90,7 +94,7 @@ Any scenario property can be overridden on the command line, which is how you co
 without maintaining many files:
 
 ```bash
-java -jar target/docket-1.1.0.jar \
+java -jar target/inferdes-1.2.1.jar \
     -D replica.maxBatchSize=8 scenarios/loaded-7b-memory-pressure.properties
 ```
 
@@ -100,7 +104,7 @@ setting is how a result ends up describing something other than what you wrote.
 ## The command line in full
 
 ```text
-usage: docket [options] <scenario.properties>
+usage: inferdes [options] <scenario.properties>
 
   -c, --scenario FILE     the scenario to run
   -o, --output DIR        override experiment.outputDir
@@ -127,7 +131,7 @@ Exit codes are stable, so scripts can branch on them:
 - To reason about a latency or energy number, read [Cost model](cost-model.md).
 - To compare scheduling or admission strategies, or to write your own policy, read
   [Policies](policies.md) and the [worked examples](../examples/README.md).
-- To use Docket from your own code, depend on the built jar and call the classes under
-  `com.mechalikh.docket`; the method-level API is on
-  [Javadoc](https://javadoc.io/doc/io.github.charafeddinemechalikh/docket), and the class map is in
+- To use InferDES from your own code, depend on the built jar and call the classes under
+  `com.mechalikh.inferdes`; the method-level API is on
+  [Javadoc](https://javadoc.io/doc/io.github.charafeddinemechalikh/inferdes), and the class map is in
   [API reference](api-reference.md).

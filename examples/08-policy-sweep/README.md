@@ -3,7 +3,7 @@
 ## Intention
 
 The earlier examples each add a policy. This one adds none: it runs one trace through the three
-scheduling policies Docket ships, so the built-ins can be compared on the same work before any
+scheduling policies InferDES ships, so the built-ins can be compared on the same work before any
 custom policy is written. It is the baseline to read the other scheduling examples against.
 
 ```mermaid

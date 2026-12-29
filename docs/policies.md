@@ -1,5 +1,5 @@
 ---
-description: "The placement, admission, routing and scheduling policies Docket ships, and how to plug in a custom one."
+description: "The placement, admission, routing and scheduling policies InferDES ships, and how to plug in a custom one."
 ---
 # Policies
 
@@ -73,6 +73,22 @@ requests free their cache when they finish, so the policy is conservative. Servi
 the same trade-off: they reserve for the predicted footprint rather than promise memory that other
 sequences still occupy.
 
+### `context-budget`
+
+```properties
+policy.admission=context-budget
+policy.contextBudget.expectedToolCalls=3
+policy.contextBudget.expectedToolResultTokens=256
+policy.contextBudget.expectedReasoningTokens=512
+policy.contextBudget.headroomTokens=128
+```
+
+Refuses unless some replica can hold the prompt, the predicted answer and a workload-level context
+forecast built from the configured expectations. The forecast is deliberately not the arriving
+request's realized tool-call count or result sizes, so the policy is deployable from workload
+statistics rather than oracle knowledge. The reason recorded is `admission_no_cache_capacity`. It
+is the conservative, deployable counterpart of `cache-capacity` for agentic and reasoning workloads.
+
 ### `predicted-deadline`
 
 ```properties
@@ -116,6 +132,8 @@ when no replica is feasible.
 | `round-robin` | The next feasible replica in identifier order | None; the cursor advances on every choice |
 | `least-queued` | The feasible replica with the fewest waiting requests | Lowest identifier |
 | `least-predicted-work` | The feasible replica with the smallest pending work in predicted seconds | Lowest identifier |
+| `static-order` | The first feasible replica in the deployment's declared tier order | Declared order |
+| `portfolio-risk` | The feasible replica with the lowest portfolio-risk score | Lowest identifier |
 
 `least-predicted-work` inherits the provenance of the cost model, because the pending work is a
 sum of its estimates. With an analytical cost model, those durations are as provisional as the
@@ -124,8 +142,17 @@ model itself, and `config.txt` says which model produced them.
 `round-robin` resets its cursor before every repetition, so a run cannot inherit the position of
 the previous one.
 
-All three policies filter by feasibility first, so a deployment with uneven cache occupancy routes
+All five policies filter by feasibility first, so a deployment with uneven cache occupancy routes
 around a full replica even under `round-robin`.
+
+`portfolio-risk` implements a request-portfolio placement score. Feasible replicas are scored from
+resident-request demand vectors, their covariance and projected KV pressure, using the calibrated
+demand ledger and online history updated only for the host that actually receives a request. Its
+parameters are the `policy.portfolio.*` keys in [Configuration](configuration.md). The policy
+writes `placement_decisions.csv` in the experiment directory with candidates, features, risk terms
+and the chosen replica, which makes a placement auditable even when the policy is evaluated against
+a baseline. When history is too short the policy falls back deterministically instead of inventing
+risk statistics.
 
 ### What the load view exposes
 
@@ -229,7 +256,7 @@ A class key wins over the matching name key, so a scenario can keep `policy.admi
 as the documented baseline and override it with `-D`:
 
 ```bash
-java -cp "target/docket-1.1.0.jar:target/lib/*:my-policies" com.mechalikh.docket.cli.Main \
+java -cp "target/inferdes-1.2.1.jar:target/lib/*:my-policies" com.mechalikh.inferdes.cli.Main \
     -D policy.scheduling.class=com.example.MyScheduler scenarios/loaded-7b-memory-pressure.properties
 ```
 
@@ -248,12 +275,13 @@ a stack trace from inside the simulator:
 A custom admission policy replaces the whole chain, because `policy.admission.class` builds one
 policy rather than a list; a chain can be written as a composite in the custom class.
 
-The twelve policy examples under [examples/](../examples/README.md) are the reference: each defines a
-policy this way, pairs it with a built-in baseline on the same workload, runs both and reports the
-measured difference. Their tests show the three error paths above and fix each policy's decision on
-a hand-built load snapshot. Two examples measure a deployment choice instead of a policy:
-prefill/decode disaggregation against colocated serving (13) and fidelity-aware edge placement on a
-tiered fleet (14); see [configuration.md](configuration.md).
+The worked examples under [examples/](../examples/README.md) are the reference: policy examples pair
+a custom rule with a built-in baseline on the same workload, run both and report the measured
+difference. Their tests show the three error paths above and fix each policy's decision on a
+hand-built load snapshot. Other examples measure deployment choices instead of a policy:
+prefill/decode disaggregation against colocated serving (13), fidelity-aware edge placement on a
+tiered fleet (14), and tensor/pipeline parallelism under `examples/parallelism`; see
+[configuration.md](configuration.md).
 
 ## Extending a policy
 

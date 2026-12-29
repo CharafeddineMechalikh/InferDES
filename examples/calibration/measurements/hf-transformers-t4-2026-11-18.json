@@ -1,5 +1,5 @@
 {
-  "simulator": "Docket calibration capture (service time only)",
+  "simulator": "InferDES calibration capture (service time only)",
   "engine": "HuggingFace Transformers 5.20.2, PyTorch 2.11.0+cu130",
   "device": "one Tesla T4, 14.56 GiB (Kaggle T4x2 offered, cuda:0 only)",
   "model": "Qwen/Qwen2.5-0.5B-Instruct fp16",

@@ -6,7 +6,7 @@ BurstGPT. Each is cut to a 2,000-request window, committed as a CSV file, paired
 run once. The point is narrow and worth stating before any number: **the traffic is measured, the
 latencies are not.** Arrivals, prompt lengths, generated lengths and request classes come from the
 recordings. Engine speed, device memory and power still come from the synthetic roofline model, so
-the console prints `overall provenance : synthetic` on every run here.
+the console prints `overall provenance : synthetic` and `roofline-analytical, NOT calibrated` on every run here.
 
 A fifth scenario replays the Qwen window with the service-level objectives an operator would state
 for each class, which is what turns goodput from not applicable into a measured number.
@@ -259,8 +259,9 @@ Validated by the reconciliation:
 Not validated, and not claimed:
 
 - latency, tokens/s and energy are analytical. The device is synthetic and the cost model is
-  uncalibrated, so the console prints `overall provenance : synthetic` and each row carries
-  `cost_calibrated=no`.
+  uncalibrated, so the console prints `overall provenance : synthetic` and
+  `roofline-analytical, NOT calibrated`, and each row carries `cost_provenance=synthetic`,
+  `cost_calibrated=no` and `cost_calibration=uncalibrated`.
 - prefix hashes are not modelled. Qwen and Mooncake record `hash_ids` that a prefix-caching engine
   would use; this simulator has no cross-request prefix cache, so the converter does not map them
   and the replay does not use them.

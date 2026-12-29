@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit prefill and decode power from measured GPU energy, and check both on held-out runs.
 
-Docket executes a step as either a prefill or a decode iteration, so a device can carry one power
+InferDES executes a step as either a prefill or a decode iteration, so a device can carry one power
 for each. Each figure is total joules over total seconds:
 
     prefillPowerWatts = sum(prefill joules) / sum(prefill seconds)

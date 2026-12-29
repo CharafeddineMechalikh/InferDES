@@ -42,19 +42,19 @@ from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-MODEL = os.environ.get("DOCKET_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
-DTYPE = os.environ.get("DOCKET_DTYPE", "float16")
+MODEL = os.environ.get("INFERDES_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+DTYPE = os.environ.get("INFERDES_DTYPE", "float16")
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-N = int(os.environ.get("DOCKET_N", "120"))
-RATE = float(os.environ.get("DOCKET_RATE", "240"))
-HORIZON = float(os.environ.get("DOCKET_HORIZON", "30.0"))
-SEED = int(os.environ.get("DOCKET_SEED", "1"))
-P_MIN, P_MODE, P_MAX = (int(x) for x in os.environ.get("DOCKET_PROMPT", "128,256,512").split(","))
-O_MIN, O_MODE, O_MAX = (int(x) for x in os.environ.get("DOCKET_OUTPUT", "32,64,96").split(","))
-MAX_BATCH = int(os.environ.get("DOCKET_MAX_BATCH", "8"))
-MAX_MODEL_LEN = int(os.environ.get("DOCKET_MAX_LEN", "2048"))
-WALL_LIMIT_S = float(os.environ.get("DOCKET_WALL_LIMIT", "900"))
-OUT = Path(os.environ.get("DOCKET_OUT", "kaggle_out"))
+N = int(os.environ.get("INFERDES_N", "120"))
+RATE = float(os.environ.get("INFERDES_RATE", "240"))
+HORIZON = float(os.environ.get("INFERDES_HORIZON", "30.0"))
+SEED = int(os.environ.get("INFERDES_SEED", "1"))
+P_MIN, P_MODE, P_MAX = (int(x) for x in os.environ.get("INFERDES_PROMPT", "128,256,512").split(","))
+O_MIN, O_MODE, O_MAX = (int(x) for x in os.environ.get("INFERDES_OUTPUT", "32,64,96").split(","))
+MAX_BATCH = int(os.environ.get("INFERDES_MAX_BATCH", "8"))
+MAX_MODEL_LEN = int(os.environ.get("INFERDES_MAX_LEN", "2048"))
+WALL_LIMIT_S = float(os.environ.get("INFERDES_WALL_LIMIT", "900"))
+OUT = Path(os.environ.get("INFERDES_OUT", "kaggle_out"))
 
 
 def triangular(rng, lo, mode, hi):
@@ -191,10 +191,10 @@ def decode_step(model, batch):
         "return_dict": True,
     }
     # Model families differ: Qwen2 accepts cache_position, GPT2 does not.
-    accepted = getattr(model, "_docket_forward_params", None)
+    accepted = getattr(model, "_inferdes_forward_params", None)
     if accepted is None:
         accepted = set(inspect.signature(model.forward).parameters)
-        model._docket_forward_params = accepted
+        model._inferdes_forward_params = accepted
     if "position_ids" in accepted:
         forward_kwargs["position_ids"] = positions
     if "cache_position" in accepted:

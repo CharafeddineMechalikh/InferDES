@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""One-command pipeline: Kaggle output -> Docket replay -> comparison table.
+"""One-command pipeline: Kaggle output -> InferDES replay -> comparison table.
 
 Usage (from the repository root, after copying kaggle_out/ back from Kaggle):
 
     python examples/serving_validation/run_full_comparison.py --kaggle-out kaggle_out
 
 It performs three steps:
-  1. converts kaggle_out/workload.csv into Docket's trace schema;
-  2. runs Docket on that exact trace with the committed calibrated scenario;
-  3. runs compare_to_docket.py and prints the comparison.
+  1. converts kaggle_out/workload.csv into InferDES's trace schema;
+  2. runs InferDES on that exact trace with the committed calibrated scenario;
+  3. runs compare_to_inferdes.py and prints the comparison.
 
 Requires Java/Maven (the same environment as mvn test). No manual path editing.
 """
@@ -23,15 +23,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENARIO = ROOT / "examples/serving_validation/scenarios/docket-vllm-workload.properties"
-COMPARE = ROOT / "examples/serving_validation/compare_to_docket.py"
+SCENARIO = ROOT / "examples/serving_validation/scenarios/inferdes-vllm-workload.properties"
+COMPARE = ROOT / "examples/serving_validation/compare_to_inferdes.py"
 
 
 def convert(kaggle_out: Path) -> Path:
     src = kaggle_out / "workload.csv"
     if not src.exists():
         raise SystemExit(f"missing {src}: copy the Kaggle kaggle_out/ folder here first")
-    dst = kaggle_out / "workload_docket.csv"
+    dst = kaggle_out / "workload_inferdes.csv"
     with src.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     with dst.open("w", newline="", encoding="utf-8") as handle:
@@ -78,18 +78,18 @@ def main() -> None:
         print("[2/3] compiling")
         run(["mvn", "-q", "test-compile"])  # exe() resolves mvn.cmd on Windows
 
-    requests_csv = ROOT / "target/serving-validation/docket-vllm-workload/rep01/requests.csv"
+    requests_csv = ROOT / "target/serving-validation/inferdes-vllm-workload/rep01/requests.csv"
     if requests_csv.exists():
         requests_csv.unlink()  # never compare against a stale run
-    print("[2/3] running Docket on the identical trace")
+    print("[2/3] running InferDES on the identical trace")
     run([
-        "java", "-cp", "target/classes;target/lib/*", "com.mechalikh.docket.cli.Main",
+        "java", "-cp", "target/classes;target/lib/*", "com.mechalikh.inferdes.cli.Main",
         "-o", "target/serving-validation",
         f"-Dworkload.traceFile={trace}",
         SCENARIO,
     ])
     if not requests_csv.exists():
-        raise SystemExit(f"Docket did not write {requests_csv}")
+        raise SystemExit(f"InferDES did not write {requests_csv}")
 
     comparator = kaggle_out / "dynamic_requests.csv"
     if not comparator.exists():
@@ -100,7 +100,7 @@ def main() -> None:
     print("[3/3] comparing")
     run([
         sys.executable, COMPARE,
-        "--docket", requests_csv,
+        "--inferdes", requests_csv,
         "--vllm", comparator,
         "--out", ROOT / "results/serving_validation/comparison.csv",
     ])

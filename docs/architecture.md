@@ -1,5 +1,5 @@
 ---
-description: "How Docket works internally: the discrete-event engine, the replica loop, request states, and the extension seams into PureEdgeSim."
+description: "How InferDES works internally: the discrete-event engine, the replica loop, request states, and the extension seams into PureEdgeSim."
 ---
 # Architecture
 
@@ -20,23 +20,28 @@ flowchart LR
   RS --> COST[cost]
   RS --> PWR[power]
   ENG --> REC[metrics.RequestRecorder]
+  REC --> LED[metrics.DemandLedger]
   REC --> RES[experiment.RunResult]
   RES --> REP[experiment.Report]
   REP --> ART[CSV, JSONL, console]
+  EXP -.optional mode.-> TES[tessera.TesseraRunner]
+  EXP -.workflow experiments.-> AG[agent]
 ```
 
 | Package | Responsibility | Must not |
 |---|---|---|
 | `cli` | Parse arguments, apply overrides, map failures to exit codes | Build a scenario or touch metrics |
 | `config` | Read properties, validate cross-cutting facts, build the object graph | Simulate anything |
-| `domain` | Request, model, device, provenance, states, trace rows | Know about the engine |
+| `domain` | Request, model, device, parallelism, provenance, states, trace rows | Know about the engine |
 | `engine` | Event entities: the service, the workload source, the replica loop | Read properties or write files |
-| `policy` | Admission, routing and scheduling decisions over a load snapshot | Mutate engine or request state |
+| `policy` | Admission, routing, scheduling and fidelity decisions over a load snapshot | Mutate engine or request state |
 | `memory` | Split device memory, hand out and release blocks | Price a step |
 | `cost` | Turn a step description into seconds, flops, bytes and a binding term | Reserve memory |
 | `power` | Integrate idle and active intervals into joules | Decide when a step runs |
-| `metrics` | Record rows, samples, percentiles and SLO counters | Change behaviour |
-| `experiment` | Run repetitions, aggregate, write artifacts | Know how a step is priced |
+| `metrics` | Record rows, samples, demand ledger, percentiles and SLO counters | Change behaviour |
+| `agent` | Workflow graphs, agent entities, tier placement and simulated tool service | Change the serving path |
+| `experiment` | Run repetitions, aggregate, run workflow benchmarks, write artifacts | Know how a step is priced |
+| `tessera` | Explicit execution-graph mode with its own scenario, scheduler and artifacts | Alter `ReplicaServer` |
 
 The separation is checked by construction: `ReplicaServer` holds no execution formula of its own,
 `policy` classes receive read-only snapshots, and `Report` only reads finished results.
@@ -45,27 +50,33 @@ The separation is checked by construction: `ReplicaServer` holds no execution fo
 
 1. `Main` reads the properties file as UTF-8, applies `-D`, `-s`, `-r` and `-o` overrides, and
    keeps the origin of every key.
-2. `Scenario.load` builds the model, the device profiles, the replicas (one per machine, each bound
-   to the bearer its block names, if any), the workload and the cost model,
-   validating each one and then the cross-cutting facts (the workload targets the served model,
-   the device declares the model's precision, at least one replica exists, the trace is sorted by
-   arrival).
+2. `Scenario.load` builds the model, parallelism geometry, device profiles, the replicas (one per
+   machine, each bound to the bearer its block names, if any), the optional pair-wise `topology.*`
+   links, the workload and the analytical, calibrated or profile cost model, validating each one
+   and then the cross-cutting facts (the workload targets the served model, the device declares the
+   model's precision, at least one replica exists, the trace is sorted by arrival).
 3. `Main` asks the settings for keys nothing read and prints a warning for each. This happens
    after loading, because a key counts as read only when the loader touches it.
-4. `Experiment` runs each repetition in a fresh `PureEdgeSim` engine with fresh entities.
+4. `Experiment` resets the demand ledger, runs each repetition in a fresh `PureEdgeSim` engine
+   with fresh entities, and stops arrivals at the horizon. With `experiment.drainAtHorizon=true`
+   the run continues serving admitted work for up to `experiment.drainMaxSeconds` beyond the
+   horizon, and every artifact states whether draining was active.
 
 A scenario that fails to load exits with code `3`. A run that fails an invariant exits with `4`.
 A usage error exits with `2`.
 
 ## Agentic and reasoning requests
 
-Docket supports both plain single-shot LLM inference and agentic workloads. A request may carry
+InferDES supports both plain single-shot LLM inference and agentic workloads. A request may carry
 hidden reasoning (thinking) tokens (`reasoningTokens`) that are generated as decode work and occupy
 KV cache but are accounted separately from visible answer tokens. An agentic request may also perform
 tool calls: when a round boundary is reached the replica emits a `TOOL_RESULT` event, moves the request
 to `WAITING_TOOL` (KV reservation retained), waits for simulated tool latency, then queues the request
 to prefetch tool-result tokens into context before decoding resumes. This repeats for configured tool
-calls, so context and latency evolve across rounds.
+calls, so context and latency evolve across rounds. Tool-call counts and result sizes may be fixed or
+drawn from distributions, and the cache policy during `WAITING_TOOL` is configurable. Tensor and
+pipeline parallelism are priced analytically inside each step, while the `tessera` package provides a
+separate explicit execution-graph mode without altering the serving replica loop.
 
 ## Entities and events
 
@@ -160,6 +171,9 @@ Details that matter for a result:
 - **The cache decides the batch, not the scheduler.** A sequence that cannot reserve the block its
   next token needs is left out of the iteration. When every sequence is blocked, the replica
   suspends one according to `replica.victimOrder`, if preemption is enabled.
+- **Execution policy orders the step.** Under a colocated replica, `replica.executionPolicy` selects
+  `prefill-first`, `decode-first` or an `interleaved` ordering of the next prefill chunk against the
+  running decode batch, and a fleet may override it per profile.
 - **Preemption recomputes.** A suspended sequence loses its cache and returns to the queue. When it
   resumes, it is prefilled over the original prompt plus every token it had already produced, so
   the recomputation is charged in both flops and time.
@@ -185,9 +199,12 @@ flowchart LR
   QUEUED --> PREFILLING --> DECODING
   QUEUED -->|cache transferred in| DECODING
   PREFILLING -->|disaggregated| TRANSFERRING --> QUEUED
+  DECODING -->|tool call| WAITING_TOOL --> QUEUED
   DECODING --> PREEMPTED
   PREEMPTED --> QUEUED
   DECODING --> COMPLETED
+  DECODING --> TRUNCATED
+  PREFILLING --> TRUNCATED
   ARRIVED --> REJECTED
   QUEUED --> CANCELLED
   PREFILLING --> TIMED_OUT
@@ -206,10 +223,12 @@ prefilling. A colocated machine never enters `TRANSFERRING`. A hand-off is not a
 prefill, it can still end in `TIMED_OUT` or `CANCELLED` if the horizon passes or the client stops
 waiting while the cache is in flight.
 
-The transitions are declared in `RequestState`, and `InferenceRequest.transitionTo` rejects any
-move that is not in the table. A request cannot be queued and decoding at once, and a terminal
-state cannot be entered twice. Terminal states are `COMPLETED`, `REJECTED`, `TIMED_OUT` and
-`CANCELLED`; the reason next to them is one of the `OutcomeReason` codes listed in
+`WAITING_TOOL` is entered when an agentic tool call leaves the device and returns through the queue
+when its simulated tool latency ends. `TRUNCATED` is the early stop at the model or cache context
+limit. The transitions are declared in `RequestState`, and `InferenceRequest.transitionTo` rejects
+any move that is not in the table. A request cannot be queued and decoding at once, and a terminal
+state cannot be entered twice. Terminal states are `COMPLETED`, `TRUNCATED`, `REJECTED`, `TIMED_OUT`
+and `CANCELLED`; the reason next to them is one of the `OutcomeReason` codes listed in
 [metrics](metrics.md#outcomes).
 
 ## Time and energy accounting
@@ -217,8 +236,9 @@ state cannot be entered twice. Terminal states are `COMPLETED`, `REJECTED`, `TIM
 Simulated time advances by scheduling the end of the current step. Between two steps the device is
 idle. The replica integrates energy over the intervals it knows about:
 
-- an active interval is charged at `device.activePowerWatts`, or at the prefill or decode power when
-  the device declares them, and split across the sequences that occupied the device during it;
+- an active interval is charged at `device.activePowerWatts`, or at the phase-split
+  `device.prefillPowerWatts` and `device.decodePowerWatts` when the device declares them, and split
+  across the sequences that occupied the device during it;
 - an idle interval is charged at `device.idlePowerWatts` and attributed to the device, not to a
   request.
 
@@ -261,7 +281,9 @@ a test run rather than in a separate project.
 | New routing rule | `policy/RoutingPolicy` | Choose among the load snapshots; tie-break deterministically |
 | New scheduling order | `policy/SchedulingPolicy` | Comparator over requests; declare whether it reads oracle lengths |
 | New arrival pattern | `engine/WorkloadPlan` and `engine.WorkloadSource` | Validate its settings and describe itself for the artifacts |
-| New execution model | `cost/ExecutionCostModel` | Name itself, declare provenance and calibration, return a `CostEstimate` |
+| New execution model | `cost/ExecutionCostModel` | Name itself, declare provenance, calibration and its source, return a `CostEstimate` |
+| New fidelity rule | `policy/FidelityPolicy` | Return granted budget and fidelity level without mutating state |
+| New topology bearer | `config/Scenario` and `network/AccessLink` | Select a bearer per source and destination pair for the hand-off |
 | New reported quantity | `metrics/RequestRecorder`, `experiment/RunResult` | Add the header and the row in the same place, and an aggregate if it belongs in `summary.csv` |
 
 A policy that reads the drawn output length instead of the prediction says so through

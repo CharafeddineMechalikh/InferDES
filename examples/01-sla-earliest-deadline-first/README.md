@@ -25,7 +25,7 @@ flowchart LR
 
 ## The policy
 
-`src/main/java/com/mechalikh/docket/examples/edf/EarliestDeadlineFirst.java` implements
+`src/main/java/com/mechalikh/inferdes/examples/edf/EarliestDeadlineFirst.java` implements
 `SchedulingPolicy` in about thirty lines. The interesting part is the comparator:
 
 ```java
@@ -59,7 +59,7 @@ They differ only in `policy.scheduling`:
 |---|---|
 | `ex01-fcfs` | `policy.scheduling=fcfs` |
 | `ex01-priority` | `policy.scheduling=priority` |
-| `ex01-edf` | `policy.scheduling.class=com.mechalikh.docket.examples.edf.EarliestDeadlineFirst` |
+| `ex01-edf` | `policy.scheduling.class=com.mechalikh.inferdes.examples.edf.EarliestDeadlineFirst` |
 
 The `class` key wins over the short name when both are present, so a scenario can name a class
 without losing the readable fallback. `config.txt` in each results directory records which one
@@ -112,7 +112,7 @@ and leaves the artifacts under `results/ex01-fcfs`, `results/ex01-priority` and 
 ## Limits
 
 - The workload, device and cost model are synthetic and uncalibrated. The comparison holds for the
-  accounting Docket models and says nothing about a measured accelerator.
+  accounting InferDES models and says nothing about a measured accelerator.
 - One seed, one trace, one replica. The trace is committed and deterministic, so a second
   repetition would reproduce it exactly.
 - The two classes cover a narrow range of targets. A mix where urgency and class labels disagree

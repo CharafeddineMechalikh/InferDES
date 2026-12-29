@@ -41,8 +41,8 @@ flowchart TD
 
 Four identical replicas serve the same synthetic 1B decoder used in example 10, on four clones of one
 invented on-premise machine. Every figure is synthetic; the artifacts repeat this as
-`cost_provenance=synthetic`, and the numbers should be read as a comparison of placement rules under a
-known service time, never as a prediction about hardware.
+`cost_provenance=synthetic` and `cost_calibration=uncalibrated`, and the numbers should be read as
+a comparison of placement rules under a known service time, never as a prediction about hardware.
 
 | Profile | Replicas | Memory | Bandwidth | fp16 TFLOPS | Idle / active W | Batch ceiling |
 |---|---|---|---|---|---|---|
@@ -56,7 +56,7 @@ in a large batch; that is the regime where the two rules genuinely disagree.
 
 ## The two policies
 
-`src/main/java/com/mechalikh/docket/examples/consolidate/ConsolidateRouting.java` is the exact mirror
+`src/main/java/com/mechalikh/inferdes/examples/consolidate/ConsolidateRouting.java` is the exact mirror
 of `LeastQueuedRouting`: among the replicas that can hold the request it takes the one with the most
 requests already inside, ties broken by the lowest identifier, so the traffic concentrates on replica 0
 and one machine fills before the next opens. Because a batch amortises the weights, that concentrated
@@ -129,7 +129,7 @@ examples/12-replica-consolidation/run.sh
 The script runs the three scenarios into `results/`, prints the `mean over` line of each, and runs
 `consolidation.py`, which reports the busy-replica count and the placement concentration above from the
 per-request tables before they are dropped. The policy test lives in
-`src/test/java/com/mechalikh/docket/examples/ConsolidateRoutingTest.java` and fixes the pack-onto-the-
+`src/test/java/com/mechalikh/inferdes/examples/ConsolidateRoutingTest.java` and fixes the pack-onto-the-
 fullest rule, the lowest-identifier tie, the cache-refusal, the batch cap, and the fallback that opens a
 fresh replica once every candidate is at the limit.
 

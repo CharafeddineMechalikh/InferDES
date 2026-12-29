@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "review_experiments"
 CP = "target/classes;target/lib/*"
-MAIN = "com.mechalikh.docket.cli.Main"
+MAIN = "com.mechalikh.inferdes.cli.Main"
 RATES = (15, 30, 60, 120, 240, 480)
 
 

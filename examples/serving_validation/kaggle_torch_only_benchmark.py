@@ -10,7 +10,7 @@ shape as Qwen2.5-0.5B-Instruct (layers/heads/head-dim/FFN/vocab), seeded random 
 a real dynamic continuous-batching serving loop with explicit KV cache on the GPU.
 
 This is a CONTROLLED HARDWARE BENCHMARK of the serving arithmetic, not a production engine and
-not a pretrained model. It measures the same per-step work Docket prices, so it is a clean
+not a pretrained model. It measures the same per-step work InferDES prices, so it is a clean
 component-level comparator for the analytical cost model. Any manuscript claim must say exactly
 that it is a random-weight Qwen-shaped model on a T4, not vLLM/SGLang.
 
@@ -37,28 +37,28 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# ---- model shape (Qwen2.5-0.5B-Instruct; use DOCKET_TINY=1 for a fast smoke test) --------
-TINY = os.environ.get("DOCKET_TINY", "0") == "1"
-LAYERS = int(os.environ.get("DOCKET_LAYERS", "2" if TINY else "24"))
-HIDDEN = int(os.environ.get("DOCKET_HIDDEN", "64" if TINY else "896"))
-HEADS = int(os.environ.get("DOCKET_HEADS", "4" if TINY else "14"))
-KV_HEADS = int(os.environ.get("DOCKET_KV_HEADS", "2" if TINY else "2"))
-HEAD_DIM = int(os.environ.get("DOCKET_HEAD_DIM", "16" if TINY else "64"))
-FFN = int(os.environ.get("DOCKET_FFN", "128" if TINY else "4864"))
-VOCAB = int(os.environ.get("DOCKET_VOCAB", "1000" if TINY else "151936"))
+# ---- model shape (Qwen2.5-0.5B-Instruct; use INFERDES_TINY=1 for a fast smoke test) --------
+TINY = os.environ.get("INFERDES_TINY", "0") == "1"
+LAYERS = int(os.environ.get("INFERDES_LAYERS", "2" if TINY else "24"))
+HIDDEN = int(os.environ.get("INFERDES_HIDDEN", "64" if TINY else "896"))
+HEADS = int(os.environ.get("INFERDES_HEADS", "4" if TINY else "14"))
+KV_HEADS = int(os.environ.get("INFERDES_KV_HEADS", "2" if TINY else "2"))
+HEAD_DIM = int(os.environ.get("INFERDES_HEAD_DIM", "16" if TINY else "64"))
+FFN = int(os.environ.get("INFERDES_FFN", "128" if TINY else "4864"))
+VOCAB = int(os.environ.get("INFERDES_VOCAB", "1000" if TINY else "151936"))
 ROPE_BASE = 10000.0
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DTYPE = torch.float16 if DEVICE == "cuda" else torch.float32
-SEED = int(os.environ.get("DOCKET_SEED", "1"))
-N = int(os.environ.get("DOCKET_N", "120"))
-RATE = float(os.environ.get("DOCKET_RATE", "240"))
-HORIZON = float(os.environ.get("DOCKET_HORIZON", "30.0"))
-P_MIN, P_MODE, P_MAX = (int(x) for x in os.environ.get("DOCKET_PROMPT", "128,256,512").split(","))
-O_MIN, O_MODE, O_MAX = (int(x) for x in os.environ.get("DOCKET_OUTPUT", "32,64,96").split(","))
-MAX_BATCH = int(os.environ.get("DOCKET_MAX_BATCH", "8"))
-WALL_LIMIT_S = float(os.environ.get("DOCKET_WALL_LIMIT", "900"))
-OUT = Path(os.environ.get("DOCKET_OUT", "kaggle_out"))
+SEED = int(os.environ.get("INFERDES_SEED", "1"))
+N = int(os.environ.get("INFERDES_N", "120"))
+RATE = float(os.environ.get("INFERDES_RATE", "240"))
+HORIZON = float(os.environ.get("INFERDES_HORIZON", "30.0"))
+P_MIN, P_MODE, P_MAX = (int(x) for x in os.environ.get("INFERDES_PROMPT", "128,256,512").split(","))
+O_MIN, O_MODE, O_MAX = (int(x) for x in os.environ.get("INFERDES_OUTPUT", "32,64,96").split(","))
+MAX_BATCH = int(os.environ.get("INFERDES_MAX_BATCH", "8"))
+WALL_LIMIT_S = float(os.environ.get("INFERDES_WALL_LIMIT", "900"))
+OUT = Path(os.environ.get("INFERDES_OUT", "kaggle_out"))
 
 
 # ---- model -------------------------------------------------------------------------------

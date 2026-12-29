@@ -1,4 +1,4 @@
-Docket development build | experiment "ex09-template"
+InferDES development build | experiment "ex09-template"
 ------------------------------------------------------------------------------
 simulated duration   : 220.000 s per repetition
 repetitions          : 1, seed 1

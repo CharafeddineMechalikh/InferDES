@@ -13,8 +13,8 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(HERE, "scenarios", "ex14-joint.properties")
 
-EDGE_CLASS = "com.mechalikh.docket.examples.fidelityedge.EdgeTierOnlyRouting"
-JOINT_CLASS = "com.mechalikh.docket.examples.fidelityedge.JointTierBudgetRouting"
+EDGE_CLASS = "com.mechalikh.inferdes.examples.fidelityedge.EdgeTierOnlyRouting"
+JOINT_CLASS = "com.mechalikh.inferdes.examples.fidelityedge.JointTierBudgetRouting"
 
 # arm -> (routing rule, does the ladder run?)
 ARMS = {

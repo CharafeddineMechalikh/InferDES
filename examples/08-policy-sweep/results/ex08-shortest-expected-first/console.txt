@@ -1,4 +1,4 @@
-Docket development build | experiment "ex08-shortest-expected-first"
+InferDES development build | experiment "ex08-shortest-expected-first"
 ------------------------------------------------------------------------------
 simulated duration   : 80.000 s per repetition
 repetitions          : 1, seed 1
