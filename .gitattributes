@@ -1,0 +1,3 @@
+# Revision-pass LaTeX snippets are helper fragments, not part of the codebase.
+# Keep them out of GitHub's language statistics.
+scripts/revision_tools/*.tex linguist-detectable=false
