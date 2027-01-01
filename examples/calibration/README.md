@@ -156,9 +156,9 @@ python examples/calibration/fit_power.py
 
 | GPU | Active | Prefill | Decode | Other models, one power | Other models, two powers | Other boards, one power | Other boards, two powers |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| A100-80GB | 334.2 W | 388.9 W | 322.6 W | 9.0% | 6.0% | 7.8% | 4.4% |
-| H100 SXM | 513.9 W | 688.7 W | 490.2 W | 9.6% | 6.1% | 8.3% | 3.7% |
-| H200 SXM | 554.4 W | 683.5 W | 532.7 W | 11.8% | 8.7% | 8.7% | 4.9% |
+| A100-80GB | 334.2 W | 390.4 W | 322.6 W | 9.1% | 5.8% | 7.8% | 4.2% |
+| H100 SXM | 514.0 W | 695.7 W | 490.2 W | 9.7% | 6.1% | 8.4% | 3.5% |
+| H200 SXM | 554.5 W | 687.8 W | 532.7 W | 11.8% | 8.6% | 8.8% | 4.6% |
 
 The errors are mean absolute errors over 16, 128 and 512 output tokens, computed with the measured
 durations, so they are power error only. Every run generated 512 tokens. The 16- and 128-token

@@ -1,0 +1,74 @@
+{
+  "A100": {
+    "timing": {
+      "M1": {
+        "phi": 217705330000000.0,
+        "beta": 1349695940000.0,
+        "overhead_prefill": 0.0,
+        "overhead_decode": 0.0
+      },
+      "M1b": {
+        "phi": 223216061000000.0,
+        "beta": 1162456060000.0,
+        "overhead_prefill": 0.0,
+        "overhead_decode": 0.0
+      },
+      "M2": {
+        "phi": 247677500000000.0,
+        "beta": 1320774980000.0,
+        "overhead_prefill": 0.0178498116,
+        "overhead_decode": 0.0
+      }
+    },
+    "prefill_watts": 388.932142,
+    "decode_watts": 322.606373
+  },
+  "H100": {
+    "timing": {
+      "M1": {
+        "phi": 539748972000000.0,
+        "beta": 2148867510000.0,
+        "overhead_prefill": 0.0,
+        "overhead_decode": 0.0
+      },
+      "M1b": {
+        "phi": 552623358000000.0,
+        "beta": 1820906780000.0,
+        "overhead_prefill": 0.0,
+        "overhead_decode": 0.0
+      },
+      "M2": {
+        "phi": 652855209000000.0,
+        "beta": 2086469000000.0,
+        "overhead_prefill": 0.0119633498,
+        "overhead_decode": 0.0
+      }
+    },
+    "prefill_watts": 688.729166,
+    "decode_watts": 490.151566
+  },
+  "H200": {
+    "timing": {
+      "M1": {
+        "phi": 553810848000000.0,
+        "beta": 2637033820000.0,
+        "overhead_prefill": 0.0,
+        "overhead_decode": 0.0
+      },
+      "M1b": {
+        "phi": 564359504000000.0,
+        "beta": 2201010240000.0,
+        "overhead_prefill": 0.0,
+        "overhead_decode": 0.0
+      },
+      "M2": {
+        "phi": 667436224000000.0,
+        "beta": 2580808360000.0,
+        "overhead_prefill": 0.0120868264,
+        "overhead_decode": 0.0
+      }
+    },
+    "prefill_watts": 683.540017,
+    "decode_watts": 532.686123
+  }
+}

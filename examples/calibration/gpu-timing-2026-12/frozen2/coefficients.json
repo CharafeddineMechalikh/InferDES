@@ -1,0 +1,92 @@
+{
+ "A100": {
+  "no overhead": {
+   "phi": 235991452000000.0,
+   "beta": 1349695940000.0,
+   "overhead_prefill": 0.0,
+   "overhead_decode": 0.0,
+   "read_fraction": 1.0,
+   "extra_bytes": 0.0
+  },
+  "small overhead": {
+   "phi": 255157758000000.0,
+   "beta": 1349695940000.0,
+   "overhead_prefill": 0.0106175357,
+   "overhead_decode": 0.0,
+   "read_fraction": 1.0,
+   "extra_bytes": 0.0
+  },
+  "cache settings": {
+   "phi": 235991452000000.0,
+   "beta": 1349695940000.0,
+   "overhead_prefill": 0.0,
+   "overhead_decode": 0.0,
+   "read_fraction": 0.862869019,
+   "extra_bytes": 77450030.2
+  },
+  "watts": {
+   "prefill": 390.402748,
+   "decode": 322.606373
+  }
+ },
+ "H100": {
+  "no overhead": {
+   "phi": 613781613000000.0,
+   "beta": 2148867510000.0,
+   "overhead_prefill": 0.0,
+   "overhead_decode": 0.0,
+   "read_fraction": 1.0,
+   "extra_bytes": 0.0
+  },
+  "small overhead": {
+   "phi": 636367541000000.0,
+   "beta": 2148867510000.0,
+   "overhead_prefill": 0.00179958153,
+   "overhead_decode": 0.0,
+   "read_fraction": 1.0,
+   "extra_bytes": 0.0
+  },
+  "cache settings": {
+   "phi": 613781613000000.0,
+   "beta": 2148867510000.0,
+   "overhead_prefill": 0.0,
+   "overhead_decode": 0.0,
+   "read_fraction": 0.692979062,
+   "extra_bytes": 105563972.0
+  },
+  "watts": {
+   "prefill": 695.688617,
+   "decode": 490.151566
+  }
+ },
+ "H200": {
+  "no overhead": {
+   "phi": 615720201000000.0,
+   "beta": 2637033820000.0,
+   "overhead_prefill": 0.0,
+   "overhead_decode": 0.0,
+   "read_fraction": 1.0,
+   "extra_bytes": 0.0
+  },
+  "small overhead": {
+   "phi": 631092015000000.0,
+   "beta": 2637033820000.0,
+   "overhead_prefill": 0.00117930626,
+   "overhead_decode": 0.0,
+   "read_fraction": 1.0,
+   "extra_bytes": 0.0
+  },
+  "cache settings": {
+   "phi": 615720201000000.0,
+   "beta": 2637033820000.0,
+   "overhead_prefill": 0.0,
+   "overhead_decode": 0.0,
+   "read_fraction": 0.660191361,
+   "extra_bytes": 99039616.0
+  },
+  "watts": {
+   "prefill": 687.770407,
+   "decode": 532.686123
+  }
+ }
+}

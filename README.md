@@ -16,7 +16,7 @@ cache with block rounding, and preemption with recompute.
 > synthetic device; the exceptions are the calibrations in
 > [examples/calibration](examples/calibration/README.md), which cover one laptop CPU, one Tesla T4,
 > and GPU board power on A100-80GB, H100 SXM and H200 SXM (fitted to vLLM Llama-3.1-8B across
-> batches 1, 8 and 16, with held-out checks on other models and boards), plus one single-request
+> batches 1, 8 and 16, with held-out checks on other models and boards), corrected prefill coefficients and board-variability runs in examples/calibration/gpu-timing-2026-12, plus one single-request
 > H100 scenario. No scenario here should be quoted as "what an A100, H100 or H200 does". See
 > [Provenance and limits](#provenance-and-limits).
 
@@ -79,7 +79,7 @@ Supported today:
   charged on the prompt and on the response, and optional pair-wise `topology.*` links for the
   prefill-to-decode hand-off between serving devices;
 - continuous batching with a sequence ceiling and a per-step token ceiling;
-- chunked prefill, so a long prompt can be interleaved with running decodes;
+- chunked prefill, so a long prompt can be interleaved with running decodes, and optional batched prefill (`replica.batchedPrefill`) that charges weights once per batch;
 - a paged KV cache with whole-block round-up, admission guards and cache accounting;
 - preemption with recompute, with three victim orders;
 - prefill/decode disaggregation onto separate, possibly heterogeneous, device pools, with the

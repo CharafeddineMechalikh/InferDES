@@ -1,0 +1,2 @@
+gpu,board,power_limit_w,frozen_mape_pct,frozen_bias_pct
+A100,GPU-6a3ca0ff-8bb1-0e5d-31ae-74fb29860319,500,7.599049053991782,-0.4679646968488129

@@ -1,0 +1,26 @@
+WARNING 12-31 01:05:37 config.py:1865] Casting torch.bfloat16 to torch.float16.
+INFO 12-31 01:05:42 config.py:350] This model supports multiple tasks: {'generate', 'embedding'}. Defaulting to 'generate'.
+INFO 12-31 01:05:42 llm_engine.py:249] Initializing an LLM engine (v0.6.4.post1) with config: model='NousResearch/Meta-Llama-3.1-8B', speculative_config=None, tokenizer='NousResearch/Meta-Llama-3.1-8B', skip_tokenizer_init=False, tokenizer_mode=auto, revision=1f47e50cdbe801ad8a5174156ec3a0655108fb9f, override_neuron_config=None, tokenizer_revision=1f47e50cdbe801ad8a5174156ec3a0655108fb9f, trust_remote_code=False, dtype=torch.float16, max_seq_len=8704, download_dir=None, load_format=LoadFormat.AUTO, tensor_parallel_size=1, pipeline_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto, quantization_param_path=None, device_config=cuda, decoding_config=DecodingConfig(guided_decoding_backend='outlines'), observability_config=ObservabilityConfig(otlp_traces_endpoint=None, collect_model_forward_time=False, collect_model_execute_time=False), seed=2193, served_model_name=NousResearch/Meta-Llama-3.1-8B, num_scheduler_steps=1, chunked_prefill_enabled=False multi_step_stream_outputs=True, enable_prefix_caching=False, use_async_output_proc=True, use_cached_outputs=False, chat_template_text_format=string, mm_processor_kwargs=None, pooler_config=None)
+INFO 12-31 01:05:43 selector.py:135] Using Flash Attention backend.
+INFO 12-31 01:05:43 model_runner.py:1072] Starting to load model NousResearch/Meta-Llama-3.1-8B...
+INFO 12-31 01:05:43 weight_utils.py:243] Using model weights format ['*.safetensors', '*.bin', '*.pt']
+Loading safetensors checkpoint shards:   0% Completed | 0/4 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards:  25% Completed | 1/4 [00:00<00:01,  2.28it/s]
+Loading safetensors checkpoint shards:  50% Completed | 2/4 [00:03<00:04,  2.24s/it]
+Loading safetensors checkpoint shards:  75% Completed | 3/4 [00:07<00:02,  2.81s/it]
+Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:10<00:00,  3.08s/it]
+Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:10<00:00,  2.73s/it]
+
+INFO 12-31 01:05:55 model_runner.py:1077] Loading model weights took 14.9888 GB
+INFO 12-31 01:05:56 worker.py:232] Memory profiling results: total_gpu_memory=79.18GiB initial_memory_usage=15.61GiB peak_torch_memory=18.40GiB memory_usage_post_profile=15.71GiB non_torch_memory=0.69GiB kv_cache_size=48.22GiB gpu_memory_utilization=0.85
+INFO 12-31 01:05:56 gpu_executor.py:113] # GPU blocks: 24688, # CPU blocks: 0
+INFO 12-31 01:05:56 gpu_executor.py:117] Maximum concurrency for 8704 tokens per request: 45.38x
+INFO 12-31 01:05:56 model_runner.py:1400] Capturing cudagraphs for decoding. This may lead to unexpected consequences if the model is not static. To run the model in eager mode, set 'enforce_eager=True' or use '--enforce-eager' in the CLI.
+INFO 12-31 01:05:56 model_runner.py:1404] If out-of-memory error occurs during cudagraph capture, consider decreasing `gpu_memory_utilization` or switching to eager mode. You can also reduce the `max_num_seqs` as needed to decrease memory usage.
+INFO 12-31 01:05:57 model_runner.py:1518] Graph capturing finished in 1 secs, took 0.11 GiB
+h100-llama31-8b-b16-p8192 trial 0: ok
+h100-llama31-8b-b16-p8192 trial 1: ok
+h100-llama31-8b-b16-p8192 trial 2: ok
+h100-llama31-8b-b16-p8192 trial 3: ok
+h100-llama31-8b-b16-p8192 trial 4: ok
+h100-llama31-8b-b16-p8192 trial 5: ok

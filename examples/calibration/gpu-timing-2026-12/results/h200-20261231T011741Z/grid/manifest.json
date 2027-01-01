@@ -1,0 +1,963 @@
+{
+  "command": [
+    "measure_gpu_energy.py",
+    "--plan",
+    "plans/grid.json",
+    "--device",
+    "H200",
+    "--known-boards",
+    "data/known_boards.json",
+    "--out",
+    "results/h200-20261231T011741Z/grid"
+  ],
+  "config_order": [
+    "h200-llama31-8b-b4-p512",
+    "h200-llama31-8b-b1-p128",
+    "h200-llama31-8b-b4-p2048",
+    "h200-llama31-8b-b16-p1024",
+    "h200-llama31-8b-b1-p2048",
+    "h200-llama31-8b-b8-p2048",
+    "h200-llama31-8b-b16-p2048",
+    "h200-llama31-8b-b4-p128",
+    "h200-llama31-8b-b8-p128",
+    "h200-llama31-8b-b4-p1024",
+    "h200-llama31-8b-b1-p1024",
+    "h200-llama31-8b-b16-p128",
+    "h200-llama31-8b-b16-p512",
+    "h200-llama31-8b-b1-p512"
+  ],
+  "counter_probe": {
+    "energy_changes": [
+      [
+        2.5195633228868246,
+        548791937049
+      ],
+      [
+        2.53185741789639,
+        548791944526
+      ],
+      [
+        2.6314504421316087,
+        548791952001
+      ],
+      [
+        2.7314486638642848,
+        548791959466
+      ],
+      [
+        2.8320310642011464,
+        548791967218
+      ],
+      [
+        2.931798256933689,
+        548791975146
+      ],
+      [
+        3.032265448011458,
+        548791983060
+      ],
+      [
+        3.131881625857204,
+        548791990995
+      ],
+      [
+        3.231806472875178,
+        548791998915
+      ],
+      [
+        3.332213986199349,
+        548792006840
+      ],
+      [
+        3.4357670419849455,
+        548792014864
+      ],
+      [
+        3.5319409440271556,
+        548792022698
+      ],
+      [
+        3.632297454867512,
+        548792030626
+      ],
+      [
+        3.73212119191885,
+        548792038565
+      ],
+      [
+        3.8321426501497626,
+        548792046484
+      ],
+      [
+        3.9319504192098975,
+        548792054414
+      ],
+      [
+        4.035999489016831,
+        548792062453
+      ],
+      [
+        4.1324074771255255,
+        548792070263
+      ],
+      [
+        4.232158252038062,
+        548792078203
+      ],
+      [
+        4.332132479175925,
+        548792086128
+      ],
+      [
+        4.435946775134653,
+        548792094147
+      ]
+    ],
+    "polls": 299,
+    "power_changes": [
+      [
+        2.5195633228868246,
+        74783.0
+      ],
+      [
+        2.538539730012417,
+        74821.0
+      ],
+      [
+        2.6546104392036796,
+        74841.0
+      ],
+      [
+        2.775345044210553,
+        74854.0
+      ],
+      [
+        2.87152898684144,
+        75256.0
+      ],
+      [
+        2.9721170379780233,
+        75716.0
+      ],
+      [
+        3.0855692508630455,
+        76235.0
+      ],
+      [
+        3.1719448370859027,
+        76603.0
+      ],
+      [
+        3.2765140552073717,
+        77056.0
+      ],
+      [
+        3.3765247049741447,
+        77477.0
+      ],
+      [
+        3.4809217280708253,
+        78026.0
+      ],
+      [
+        3.585729776881635,
+        78486.0
+      ],
+      [
+        3.6854677759110928,
+        78903.0
+      ],
+      [
+        3.785626799799502,
+        79394.0
+      ],
+      [
+        3.885485529899597,
+        79414.0
+      ],
+      [
+        4.016174843069166,
+        79401.0
+      ],
+      [
+        4.105319351889193,
+        79406.0
+      ],
+      [
+        4.195912991184741,
+        79420.0
+      ],
+      [
+        4.296232300810516,
+        79414.0
+      ],
+      [
+        4.401132319122553,
+        79427.0
+      ],
+      [
+        4.505287318956107,
+        79433.0
+      ]
+    ],
+    "seconds": 2.0
+  },
+  "device": {
+    "cuda_driver_version": "13.2",
+    "default_power_limit_mw": 700000,
+    "driver_version": "595.112.07",
+    "enforced_power_limit_mw": 700000,
+    "max_mem_clock_mhz": 3201,
+    "max_sm_clock_mhz": 1980,
+    "memory_total_bytes": 150754820096,
+    "name": "NVIDIA H200",
+    "pci_bus_id": "00000000:29:00.0",
+    "persistence_mode": 1,
+    "power_limit_mw": 700000,
+    "uuid": "GPU-e246a635-ea23-918f-f145-54ca13ac48fb"
+  },
+  "device_key": "H200",
+  "environment": {
+    "cgroup_cpu_max": "2040000 100000",
+    "cpu_cores_allowed": 20.4,
+    "cpu_count": 192,
+    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8568Y+",
+    "cpus_usable": 192,
+    "cudnn_version": 90100,
+    "modal_cloud_provider": null,
+    "modal_region": null,
+    "modal_task_id": null,
+    "packages": {
+      "Jinja2": "3.1.6",
+      "MarkupSafe": "3.0.4",
+      "PyYAML": "6.0.3",
+      "aiohappyeyeballs": "2.7.1",
+      "aiohttp": "3.14.5",
+      "aiosignal": "1.4.0",
+      "annotated-doc": "0.0.7",
+      "annotated-types": "0.8.0",
+      "anyio": "4.16.0",
+      "attrs": "26.1.0",
+      "cbor2": "5.9.0",
+      "certifi": "2026.10.19",
+      "charset-normalizer": "3.5.2",
+      "click": "8.5.1",
+      "cloudpickle": "3.1.3",
+      "compressed-tensors": "0.8.0",
+      "datasets": "5.0.1",
+      "dill": "0.4.1",
+      "diskcache": "5.6.3",
+      "einops": "0.8.2",
+      "fastapi": "0.165.0",
+      "filelock": "4.2.12",
+      "frozenlist": "1.8.0",
+      "fsspec": "2026.6.0",
+      "gguf": "0.10.0",
+      "grpclib": "0.4.9",
+      "h11": "0.16.0",
+      "h2": "4.4.1",
+      "hf-xet": "1.8.0",
+      "hpack": "4.2.0",
+      "httpcore": "1.0.9",
+      "httpcore2": "2.16.2",
+      "httptools": "0.9.0",
+      "httpx": "0.28.1",
+      "httpx2": "2.16.2",
+      "huggingface_hub": "0.36.2",
+      "hyperframe": "6.1.0",
+      "idna": "3.20",
+      "importlib_metadata": "10.2.0",
+      "interegular": "0.3.3",
+      "jiter": "0.19.0",
+      "jsonschema": "4.26.0",
+      "jsonschema-specifications": "2025.9.1",
+      "lark": "1.3.1",
+      "lazy-importer": "0.1.0",
+      "llvmlite": "0.50.0",
+      "lm-format-enforcer": "0.10.12",
+      "mistral_common": "1.13.1",
+      "mpmath": "1.3.0",
+      "msgpack": "1.2.4",
+      "msgspec": "0.22.0",
+      "multidict": "7.1.0",
+      "multiprocess": "0.70.19",
+      "nest-asyncio": "1.6.0",
+      "networkx": "3.6.1",
+      "numba": "0.68.1",
+      "numpy": "1.26.4",
+      "nvidia-cublas-cu12": "12.4.5.8",
+      "nvidia-cuda-cupti-cu12": "12.4.127",
+      "nvidia-cuda-nvrtc-cu12": "12.4.127",
+      "nvidia-cuda-runtime-cu12": "12.4.127",
+      "nvidia-cudnn-cu12": "9.1.0.70",
+      "nvidia-cufft-cu12": "11.2.1.3",
+      "nvidia-curand-cu12": "10.3.5.147",
+      "nvidia-cusolver-cu12": "11.6.1.9",
+      "nvidia-cusparse-cu12": "12.3.1.170",
+      "nvidia-ml-py": "12.560.30",
+      "nvidia-nccl-cu12": "2.21.5",
+      "nvidia-nvjitlink-cu12": "12.4.127",
+      "nvidia-nvtx-cu12": "12.4.127",
+      "openai": "3.55.1",
+      "opencv-python-headless": "4.11.0.86",
+      "opentelemetry-api": "1.45.2",
+      "outlines": "0.0.46",
+      "packaging": "26.3",
+      "pandas": "3.0.6",
+      "partial-json-parser": "0.2.1.1.post7",
+      "pillow": "13.0.0",
+      "prometheus-fastapi-instrumentator": "8.1.0",
+      "prometheus_client": "0.26.0",
+      "propcache": "0.5.4",
+      "protobuf": "7.36.2",
+      "psutil": "7.2.2",
+      "py-cpuinfo": "9.0.0",
+      "pyairports": "0.0.1",
+      "pyarrow": "26.0.1",
+      "pycountry": "26.2.16",
+      "pydantic": "2.14.4",
+      "pydantic-extra-types": "2.11.1",
+      "pydantic_core": "2.50.5",
+      "python-dateutil": "4.0.0",
+      "python-dotenv": "1.2.4",
+      "pyzmq": "27.3.0",
+      "ray": "2.60.0",
+      "referencing": "0.37.0",
+      "regex": "2026.11.19",
+      "requests": "2.34.2",
+      "rpds-py": "2026.9.1",
+      "safetensors": "0.8.0",
+      "sentencepiece": "0.2.3",
+      "setuptools": "79.0.1",
+      "sniffio": "1.3.1",
+      "starlette": "1.10.0",
+      "sympy": "1.13.1",
+      "tiktoken": "0.14.0",
+      "tokenizers": "0.20.3",
+      "torch": "2.5.1",
+      "torchvision": "0.20.1",
+      "tqdm": "4.70.1",
+      "transformers": "4.46.3",
+      "triton": "3.1.0",
+      "truststore": "0.10.5",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0",
+      "tzdata": "2026.6",
+      "urllib3": "2.8.0",
+      "uvicorn": "0.54.0",
+      "uvloop": "0.23.0",
+      "vllm": "0.6.4.post1",
+      "watchfiles": "1.3.0",
+      "websockets": "17.4",
+      "xformers": "0.0.28.post3",
+      "xxhash": "4.1.0",
+      "yarl": "1.25.1",
+      "zipp": "4.1.2"
+    },
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.35",
+    "python": "3.11.10",
+    "torch_cuda_version": "12.4",
+    "torch_version": "2.5.1+cu124"
+  },
+  "finished_utc": "2026-12-31T01:42:00+00:00",
+  "harness_sha256": {
+    "gpu_energy_protocol.py": "6aac7e2fd449f296f13323c1d86335ac29aaf5d1308b70203304a7c0a1075015",
+    "measure_gpu_energy.py": "9dbccc4825a8dcdd53f1f188d9028aca27efa51d31686e898f1eae75bdbae8e9"
+  },
+  "plan_sha256": "802833afb4f38adba53e6edbff5d74427b11ff3d8f0c753fe0b7d035f1b7480e",
+  "provider": "runpod",
+  "schema": "mlsysim-gpu-energy-manifest/1",
+  "started_utc": "2026-12-31T01:17:44+00:00",
+  "trials": [
+    {
+      "config_id": "h200-llama31-8b-b4-p512",
+      "line": 0,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p512",
+      "line": 1,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p512",
+      "line": 2,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p512",
+      "line": 3,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p512",
+      "line": 4,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p512",
+      "line": 5,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p128",
+      "line": 6,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p128",
+      "line": 7,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p128",
+      "line": 8,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p128",
+      "line": 9,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p128",
+      "line": 10,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p128",
+      "line": 11,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p2048",
+      "line": 12,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p2048",
+      "line": 13,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p2048",
+      "line": 14,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p2048",
+      "line": 15,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p2048",
+      "line": 16,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p2048",
+      "line": 17,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p1024",
+      "line": 18,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p1024",
+      "line": 19,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p1024",
+      "line": 20,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p1024",
+      "line": 21,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p1024",
+      "line": 22,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p1024",
+      "line": 23,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p2048",
+      "line": 24,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p2048",
+      "line": 25,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p2048",
+      "line": 26,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p2048",
+      "line": 27,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p2048",
+      "line": 28,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p2048",
+      "line": 29,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p2048",
+      "line": 30,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p2048",
+      "line": 31,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p2048",
+      "line": 32,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p2048",
+      "line": 33,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p2048",
+      "line": 34,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p2048",
+      "line": 35,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p2048",
+      "line": 36,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p2048",
+      "line": 37,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p2048",
+      "line": 38,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p2048",
+      "line": 39,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p2048",
+      "line": 40,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p2048",
+      "line": 41,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p128",
+      "line": 42,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p128",
+      "line": 43,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p128",
+      "line": 44,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p128",
+      "line": 45,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p128",
+      "line": 46,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p128",
+      "line": 47,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p128",
+      "line": 48,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p128",
+      "line": 49,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p128",
+      "line": 50,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p128",
+      "line": 51,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p128",
+      "line": 52,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b8-p128",
+      "line": 53,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p1024",
+      "line": 54,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p1024",
+      "line": 55,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p1024",
+      "line": 56,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p1024",
+      "line": 57,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p1024",
+      "line": 58,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b4-p1024",
+      "line": 59,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p1024",
+      "line": 60,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p1024",
+      "line": 61,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p1024",
+      "line": 62,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p1024",
+      "line": 63,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p1024",
+      "line": 64,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p1024",
+      "line": 65,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p128",
+      "line": 66,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p128",
+      "line": 67,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p128",
+      "line": 68,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p128",
+      "line": 69,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p128",
+      "line": 70,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p128",
+      "line": 71,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p512",
+      "line": 72,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p512",
+      "line": 73,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p512",
+      "line": 74,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p512",
+      "line": 75,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p512",
+      "line": 76,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b16-p512",
+      "line": 77,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p512",
+      "line": 78,
+      "status": "ok",
+      "trial": 0,
+      "warmup": true
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p512",
+      "line": 79,
+      "status": "ok",
+      "trial": 1,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p512",
+      "line": 80,
+      "status": "ok",
+      "trial": 2,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p512",
+      "line": 81,
+      "status": "ok",
+      "trial": 3,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p512",
+      "line": 82,
+      "status": "ok",
+      "trial": 4,
+      "warmup": false
+    },
+    {
+      "config_id": "h200-llama31-8b-b1-p512",
+      "line": 83,
+      "status": "ok",
+      "trial": 5,
+      "warmup": false
+    }
+  ],
+  "trials_file": "trials.jsonl",
+  "trials_sha256": "1953d32d4ed8bc83e68be512db0bb7f1390d5c2a87be39056faa12ed3b219fc0"
+}

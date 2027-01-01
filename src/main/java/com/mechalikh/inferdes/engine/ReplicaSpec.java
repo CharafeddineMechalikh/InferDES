@@ -289,6 +289,7 @@ public class ReplicaSpec {
 	 * identical at {@code modelId, promptLength, session}; off by default.
 	 */
 	protected boolean prefixCache = false;
+	protected boolean batchedPrefill = false;
 	/**
 	 * Whether a request keeps its KV reservation while waiting for a tool result.
 	 * Retain is the serving behavior; release is a controlled ablation.
@@ -737,6 +738,10 @@ public class ReplicaSpec {
 		return prefixCache;
 	}
 
+	public boolean isBatchedPrefill() {
+		return batchedPrefill;
+	}
+
 	/**
 	 * Turns prompt-prefix reuse on or off.
 	 *
@@ -745,6 +750,11 @@ public class ReplicaSpec {
 	 */
 	public ReplicaSpec setPrefixCache(boolean prefixCache) {
 		this.prefixCache = prefixCache;
+		return this;
+	}
+
+	public ReplicaSpec setBatchedPrefill(boolean batchedPrefill) {
+		this.batchedPrefill = batchedPrefill;
 		return this;
 	}
 

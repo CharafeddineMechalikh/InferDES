@@ -9,8 +9,12 @@ for each. Each figure is total joules over total seconds:
     activePowerWatts  = sum(joules) / sum(seconds), over the same requests
 
 A request is one prefill and n - 1 decode iterations, for n = 16, 128 and 512 output tokens.
-The fit uses Llama-3.1-8B from one measurement set. The errors are on other models and on other
-boards, using the measured durations, so they contain power error only.
+The November prefill rows include one extra decode step that vLLM 0.6.4.post1 runs and discards
+after the last token. The script subtracts each configuration's own mean decode step from its
+prefill seconds and joules before fitting, following the second-round calibration in
+examples/calibration/gpu-timing-2026-12. The fit uses Llama-3.1-8B from one measurement set. The
+errors are on other models and on other boards, using the measured durations, so they contain
+power error only.
 
 It also fits the two H100 roofline coefficients used by scenarios/h100-vllm-llama31-8b.properties,
 from the batch-1 rows of the same fit set.
@@ -40,6 +44,12 @@ def configurations():
         key = (row["set"], row["gpu"], row["model"], int(row["batch"]), int(row["prompt_tokens"]))
         found.setdefault(key, {})[row["phase"]] = (float(row["seconds_per_unit"]),
                                                    float(row["joules_per_unit"]))
+    # vLLM runs one extra decode step after the last token in a one-token request.
+    # Subtract the same configuration's mean decode step so prefill is a directly comparable step.
+    for phases in found.values():
+        ps, pj = phases["prefill"]
+        ds, dj = phases["decode"]
+        phases["prefill"] = (ps - ds, pj - dj)
     return found
 
 

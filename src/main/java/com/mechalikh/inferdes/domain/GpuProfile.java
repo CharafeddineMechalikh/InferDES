@@ -64,6 +64,8 @@ public class GpuProfile {
 	protected double decodePowerWatts = Double.NaN;
 	/** Time the runtime spends launching the kernels of one decode iteration, in seconds. */
 	protected double kernelLaunchOverheadSeconds = 0;
+	/** Extra fixed overhead added to prefill steps only, in seconds. */
+	protected double prefillOverheadSeconds = 0;
 	/** Where the numbers of this profile come from. */
 	protected Provenance provenance = Provenance.SYNTHETIC;
 	/** Free-text note shown in the artifacts, used to record the assumptions behind the values. */
@@ -231,6 +233,7 @@ public class GpuProfile {
 		copy.prefillPowerWatts = prefillPowerWatts;
 		copy.decodePowerWatts = decodePowerWatts;
 		copy.kernelLaunchOverheadSeconds = kernelLaunchOverheadSeconds;
+		copy.prefillOverheadSeconds = prefillOverheadSeconds;
 		copy.provenance = provenance;
 		copy.note = note;
 		return copy;
@@ -517,6 +520,15 @@ public class GpuProfile {
 	 */
 	public GpuProfile setKernelLaunchOverheadSeconds(double kernelLaunchOverheadSeconds) {
 		this.kernelLaunchOverheadSeconds = kernelLaunchOverheadSeconds;
+		return this;
+	}
+
+	public double getPrefillOverheadSeconds() {
+		return prefillOverheadSeconds;
+	}
+
+	public GpuProfile setPrefillOverheadSeconds(double prefillOverheadSeconds) {
+		this.prefillOverheadSeconds = prefillOverheadSeconds;
 		return this;
 	}
 

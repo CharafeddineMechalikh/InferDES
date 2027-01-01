@@ -112,6 +112,8 @@ public class ReplicaServer extends SimEntity {
 	protected boolean waitingDirty;
 	/** Request whose chunk is executing, {@code null} when no prefill is in flight. */
 	protected InferenceRequest prefilling;
+	/** Requests being prefilled together in one batched step, {@code null} when none. */
+	protected List<InferenceRequest> prefillingBatch;
 	/** Sequences taking part in the iteration in flight, {@code null} when none. */
 	protected List<InferenceRequest> iterationBatch;
 	/** Duration charged to the decode iteration in flight, so its accepted tokens split it evenly. */
@@ -198,7 +200,7 @@ public class ReplicaServer extends SimEntity {
 	}
 
 	public boolean hasWork() {
-		return !waiting.isEmpty() || !running.isEmpty() || prefilling != null || iterationBatch != null
+		return !waiting.isEmpty() || !running.isEmpty() || prefilling != null || prefillingBatch != null || iterationBatch != null
 				|| !waitingTool.isEmpty();
 	}
 
@@ -393,7 +395,7 @@ public class ReplicaServer extends SimEntity {
 	 * @return {@code true} while prefilling or iterating
 	 */
 	public boolean isBusy() {
-		return prefilling != null || iterationBatch != null;
+		return prefilling != null || prefillingBatch != null || iterationBatch != null;
 	}
 
 	/**
@@ -415,6 +417,9 @@ public class ReplicaServer extends SimEntity {
 	protected boolean startNextPrefillChunk() {
 		if (waiting.isEmpty() || running.size() + (prefilling == null ? 0 : 1) >= spec.getMaxBatchSize())
 			return false;
+		if (spec.isBatchedPrefill() && waiting.size() > 1)
+			if (startBatchedPrefillChunk())
+				return true;
 		sortWaitingIfNeeded();
 		InferenceRequest head = waiting.get(0);
 		applyPrefixReuse(head);
@@ -433,6 +438,69 @@ public class ReplicaServer extends SimEntity {
 			head.setPrefillStartTime(simulation.clock());
 		prefilling = head;
 		return schedulePrefillChunk(head, target);
+	}
+
+	/**
+	 * Collects a batch of waiting requests and prefills them together in one step, charging the
+	 * weights once for the aggregate prompt. Falls back to {@code false} when no batch can be formed.
+	 *
+	 * @return {@code true} when a batched step was scheduled
+	 */
+	protected boolean startBatchedPrefillChunk() {
+		sortWaitingIfNeeded();
+		List<InferenceRequest> batch = new ArrayList<>();
+		int totalChunk = 0;
+		for (InferenceRequest candidate : waiting) {
+			if (batch.size() >= spec.getMaxBatchSize() - running.size())
+				break;
+			int already = candidate.getCachedTokens();
+			int target = prefillTarget(candidate);
+			if (already >= target)
+				continue;
+			int chunk = Math.min(spec.prefillChunkTokens(target - already), target - already);
+			if (chunk < 1)
+				continue;
+			batch.add(candidate);
+			totalChunk += chunk;
+			if (batch.size() >= spec.getMaxBatchSize() - running.size())
+				break;
+		}
+		if (batch.size() < 2)
+			return false;
+		// Reserve cache for every request in the batch; roll back on failure.
+		List<Integer> reserved = new ArrayList<>();
+		for (InferenceRequest request : batch) {
+			int already = request.getCachedTokens();
+			int target = prefillTarget(request);
+			int chunk = Math.min(spec.prefillChunkTokens(target - already), target - already);
+			if (!pool.reserve(request.getRequestId(), already + chunk)) {
+				cacheRefusals++;
+				// roll back
+				for (int i = 0; i < reserved.size(); i++)
+					pool.release(batch.get(i).getRequestId());
+				return false;
+			}
+			reserved.add(chunk);
+		}
+		// Move requests from waiting to prefilling.
+		for (InferenceRequest request : batch) {
+			waiting.remove(request);
+			request.addQueueingTime(simulation.clock() - request.getLastQueueEntryTime());
+			request.transitionTo(RequestState.PREFILLING);
+			if (request.getPrefillStartTime() == 0)
+				request.setPrefillStartTime(simulation.clock());
+		}
+		prefillingBatch = batch;
+		// Price as one step with the aggregate tokens.
+		CostEstimate estimate = cost.prefillStep(model, device, totalChunk, 0);
+		for (InferenceRequest request : batch)
+			request.addPrefillSeconds(estimate.seconds() * (Math.min(spec.prefillChunkTokens(prefillTarget(request) - request.getCachedTokens()), prefillTarget(request) - request.getCachedTokens()) / (double) totalChunk));
+		DemandLedger.get().recordCompute(batch.get(0).getRequestId(), simulation.clock(), estimate.seconds());
+		prefillSteps++;
+		// Charge energy to the first request (simplified; total energy is the same).
+		chargeEnergyOfStep(estimate.seconds(), batch.get(0));
+		schedule(this, estimate.seconds(), PREFILL_DONE, batch.get(0));
+		return true;
 	}
 
 	/**
@@ -524,6 +592,37 @@ public class ReplicaServer extends SimEntity {
 	 */
 	protected void onPrefillChunkDone(InferenceRequest request) {
 		chargeIdleUntil(simulation.clock());
+		if (prefillingBatch != null) {
+			List<InferenceRequest> batch = prefillingBatch;
+			prefillingBatch = null;
+			for (InferenceRequest r : batch) {
+				if (r.getState() != RequestState.PREFILLING)
+					continue;
+				int target = prefillTarget(r);
+				int already = r.getCachedTokens();
+				int chunk = Math.min(spec.prefillChunkTokens(target - already), target - already);
+				r.setCachedTokens(Math.min(target, already + chunk));
+				r.setAllocatedBlocks(pool.allocatedBlocks(r.getRequestId()));
+				if (r.getCachedTokens() < target) {
+					// Re-queue for next chunk; fall back to single-request mode for remainder.
+					r.transitionTo(RequestState.PREEMPTED);
+					r.transitionTo(RequestState.QUEUED);
+					r.setQueueEntryTime(simulation.clock());
+					waiting.add(r);
+					waitingDirty = true;
+				} else {
+					if (r.getPendingToolResultTokens() > 0)
+						r.commitToolResultTokens(r.consumePendingToolResultTokens());
+					if (spec.getRole() == ReplicaSpec.Role.PREFILL) {
+						handoffToDecode(r);
+					} else {
+						joinBatch(r);
+					}
+				}
+			}
+			pump();
+			return;
+		}
 		if (request.getState() != RequestState.PREFILLING) {
 			prefilling = null;
 			pump();

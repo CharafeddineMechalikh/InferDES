@@ -392,6 +392,7 @@ public class Scenario {
 		device.setPrefillPowerWatts(settings.number(prefix + "prefillPowerWatts", Double.NaN));
 		device.setDecodePowerWatts(settings.number(prefix + "decodePowerWatts", Double.NaN));
 		device.setKernelLaunchOverheadSeconds(settings.millisToSeconds(prefix + "kernelLaunchOverheadMs", 0));
+		device.setPrefillOverheadSeconds(settings.millisToSeconds(prefix + "prefillOverheadMs", 0));
 		device.setProvenance(Provenance.parse(settings.text(prefix + "provenance", "synthetic"),
 				prefix + "provenance"));
 		device.setNote(settings.text(prefix + "note", ""));
@@ -681,6 +682,7 @@ public class Scenario {
 		spec.setDraftTokens(settings.integer("replica.draftTokens", 2));
 		spec.setAcceptanceRate(settings.number("replica.acceptanceRate", 0.7));
 		spec.setPrefixCache(settings.flag("replica.prefixCache", false));
+		spec.setBatchedPrefill(settings.flag("replica.batchedPrefill", false));
 		spec.setToolWaitCachePolicy(ReplicaSpec.ToolWaitCachePolicy.from(
 				settings.text("replica.toolWaitCachePolicy", ReplicaSpec.ToolWaitCachePolicy.RETAIN.label())));
 		return spec;

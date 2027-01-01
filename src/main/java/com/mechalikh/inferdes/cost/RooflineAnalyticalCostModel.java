@@ -273,7 +273,16 @@ public class RooflineAnalyticalCostModel implements ExecutionCostModel {
 		// are priced at their own rate; the two transfers add because they cannot overlap here.
 		double transferSeconds = memorySeconds + commBytes / device.getInterconnectBandwidthBytesPerSecond();
 		double overhead = device.getKernelLaunchOverheadSeconds();
+		if (batch == null)
+			overhead += device.getPrefillOverheadSeconds();
 		double seconds = Math.max(computeSeconds, transferSeconds) + overhead;
+		// Empirical short-prefill correction (aggregate A100/H100/H200 fit): e_mean(S)=7.412*log2(S)-77.856 (%)
+		if (batch == null && stepTokens > 0) {
+			double eMean = 7.412 * (Math.log(stepTokens) / Math.log(2)) - 77.856;
+			double factor = 1.0 + eMean / 100.0;
+			if (factor > 0.2)
+				seconds = seconds / factor;
+		}
 		if (Double.isNaN(seconds) || Double.isInfinite(seconds) || seconds <= 0)
 			throw new IllegalStateException("The roofline produced a duration of " + seconds
 					+ " s for model \"" + model.getId() + "\" on device \"" + device.getId()

@@ -149,6 +149,7 @@ Byte-per-scalar defaults: `fp32` and `tf32` 4; `fp16` and `bf16` 2; `fp8` and `i
 | `device.prefillPowerWatts` | `device.activePowerWatts` | Not below the idle power; declared together with `device.decodePowerWatts` |
 | `device.decodePowerWatts` | `device.activePowerWatts` | Not below the idle power; declared together with `device.prefillPowerWatts` |
 | `device.kernelLaunchOverheadMs` | `0` | Zero or more, converted to seconds |
+| `device.prefillOverheadMs` | `0` | Zero or more, converted to seconds; added to prefill steps only |
 | `device.provenance` | `synthetic` | `synthetic`, `literature` or `measured` |
 | `device.note` | empty | Free text, echoed into the artifacts |
 
@@ -201,6 +202,7 @@ what `replicas` is for.
 | `replicas.count` | `1` | At least 1; each replica gets its own device instance |
 | `replica.maxBatchSize` | `64` | At least 1 |
 | `replica.maxPrefillChunkTokens` | `2048` | Positive; `0` reads the whole prompt in one step |
+| `replica.batchedPrefill` | `false` | Batch waiting requests into one prefill step (weights charged once per batch) |
 | `replica.allowPreemption` | `true` | Boolean |
 | `replica.victimOrder` | `newest-first` | `newest-first`, `lowest-priority`, `longest-context` |
 | `replica.executionPolicy` | `prefill-first` | Step order: `prefill-first`, `decode-first` or `interleaved` |
@@ -236,6 +238,7 @@ replica.phone.maxBatchSize=1
 | `replicas` | empty | Comma-separated profile names, one entry per replica; every entry must be in `devices` |
 | `replica.<profile>.maxBatchSize` | the `replica.*` value | At least 1 |
 | `replica.<profile>.maxPrefillChunkTokens` | the `replica.*` value | Positive |
+| `replica.<profile>.batchedPrefill` | the `replica.*` value | Boolean |
 | `replica.<profile>.allowPreemption` | the `replica.*` value | Boolean |
 | `replica.<profile>.victimOrder` | the `replica.*` value | Same three labels |
 | `replica.<profile>.executionPolicy` | the `replica.*` value | Same three labels |

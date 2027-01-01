@@ -1,0 +1,323 @@
+{
+ "declared": "2026-12-30",
+ "purpose": "Second round on new boards: direct prefill timing, the small prefill overhead, long prompts, and a second model.",
+ "seed": 3101,
+ "trials": 3,
+ "output_tokens": 512,
+ "new": [
+  [
+   1,
+   256
+  ],
+  [
+   1,
+   1536
+  ],
+  [
+   2,
+   256
+  ],
+  [
+   2,
+   1536
+  ],
+  [
+   8,
+   256
+  ],
+  [
+   8,
+   1024
+  ],
+  [
+   16,
+   256
+  ],
+  [
+   16,
+   1536
+  ]
+ ],
+ "anchors": [
+  [
+   1,
+   128
+  ],
+  [
+   1,
+   2048
+  ],
+  [
+   8,
+   128
+  ],
+  [
+   8,
+   2048
+  ],
+  [
+   16,
+   128
+  ],
+  [
+   16,
+   2048
+  ]
+ ],
+ "stages": {
+  "short": {
+   "workload": "llama31_8b",
+   "from": "grid",
+   "engine": "async",
+   "configs": [
+    [
+     1,
+     256
+    ],
+    [
+     1,
+     1536
+    ],
+    [
+     2,
+     256
+    ],
+    [
+     2,
+     1536
+    ],
+    [
+     8,
+     256
+    ],
+    [
+     8,
+     1024
+    ],
+    [
+     16,
+     256
+    ],
+    [
+     16,
+     1536
+    ],
+    [
+     1,
+     128
+    ],
+    [
+     1,
+     2048
+    ],
+    [
+     8,
+     128
+    ],
+    [
+     8,
+     2048
+    ],
+    [
+     16,
+     128
+    ],
+    [
+     16,
+     2048
+    ]
+   ]
+  },
+  "sync": {
+   "workload": "llama31_8b",
+   "from": "grid",
+   "engine": "sync",
+   "configs": [
+    [
+     1,
+     256
+    ],
+    [
+     1,
+     1536
+    ],
+    [
+     2,
+     256
+    ],
+    [
+     2,
+     1536
+    ],
+    [
+     8,
+     256
+    ],
+    [
+     8,
+     1024
+    ],
+    [
+     16,
+     256
+    ],
+    [
+     16,
+     1536
+    ],
+    [
+     1,
+     128
+    ],
+    [
+     1,
+     2048
+    ],
+    [
+     8,
+     128
+    ],
+    [
+     8,
+     2048
+    ],
+    [
+     16,
+     128
+    ],
+    [
+     16,
+     2048
+    ]
+   ]
+  },
+  "long": {
+   "workload": "llama31_8b",
+   "from": "long",
+   "engine": "async",
+   "configs": [
+    [
+     16,
+     2048
+    ],
+    [
+     1,
+     4096
+    ],
+    [
+     8,
+     4096
+    ],
+    [
+     16,
+     4096
+    ],
+    [
+     1,
+     8192
+    ],
+    [
+     4,
+     8192
+    ],
+    [
+     8,
+     8192
+    ],
+    [
+     16,
+     8192
+    ]
+   ]
+  },
+  "qwen": {
+   "workload": "qwen25_7b",
+   "from": "round2",
+   "engine": "async",
+   "configs": [
+    [
+     1,
+     256
+    ],
+    [
+     1,
+     1536
+    ],
+    [
+     2,
+     256
+    ],
+    [
+     2,
+     1536
+    ],
+    [
+     8,
+     256
+    ],
+    [
+     8,
+     1024
+    ],
+    [
+     16,
+     256
+    ],
+    [
+     16,
+     1536
+    ],
+    [
+     1,
+     128
+    ],
+    [
+     1,
+     2048
+    ],
+    [
+     8,
+     128
+    ],
+    [
+     8,
+     2048
+    ],
+    [
+     16,
+     128
+    ],
+    [
+     16,
+     2048
+    ]
+   ]
+  }
+ },
+ "workloads": {
+  "qwen25_7b": {
+   "kind": "generate",
+   "engine": "vLLM offline engine (LLM.generate), one GPU, CUDA graphs for decode, greedy, ignore_eos, random prompt tokens, all requests of a batch submitted together",
+   "attention_backend": "FLASH_ATTN",
+   "vllm": {
+    "max_model_len": 2560,
+    "max_num_seqs": 16,
+    "max_num_batched_tokens": 32768,
+    "gpu_memory_utilization": 0.85,
+    "swap_space": 0,
+    "enforce_eager": false,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false
+   },
+   "hf_model": "Qwen/Qwen2.5-7B-Instruct",
+   "hf_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+   "precision": "bf16",
+   "weights_sha256": {
+    "model-00001-of-00004.safetensors": "a1333e6293854747c481288ea83b348226af178dd565c49b6f9495ba1966aba7",
+    "model-00002-of-00004.safetensors": "f5d25a2772cb825164a2a2c0fb6d51a87e282abf21e4dd75bc5cfb3cd0ea6185",
+    "model-00003-of-00004.safetensors": "8efdec4c1bc12317ae1a38dc42b595ce777738a64deea3fcb8a0a91381bcdfd5",
+    "model-00004-of-00004.safetensors": "1a72d403cdf0c1ec3cb7f289f17b394a01e64394c2e9b3c0f94dbce3faf879bd"
+   }
+  }
+ }
+}
