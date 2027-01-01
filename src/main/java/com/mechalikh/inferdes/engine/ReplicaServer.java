@@ -174,7 +174,8 @@ public class ReplicaServer extends SimEntity {
 		this.cost = cost;
 		this.memory = new GpuMemoryManager(device, model, spec.getRuntimeOverheadBytes(),
 				spec.getReservedActivationSlots());
-		this.pool = new KvCachePool(memory.kvPoolBytes(), model.kvBytesPerToken(), spec.getTokensPerBlock());
+		this.pool = new KvCachePool(memory.kvPoolBytes(), GpuMemoryManager.kvBytesPerToken(model),
+				spec.getTokensPerBlock());
 		this.power = new GpuPowerModel(device);
 	}
 
